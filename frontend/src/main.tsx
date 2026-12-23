@@ -66,12 +66,50 @@ function App(){
   </div>
 }
 
+const tourKey='schednu:quick-tour'
+let dismissed=false
+function firstVisit(){
+  if(dismissed)return false
+  try{return !localStorage.getItem(tourKey)}catch{return true}
+}
+
+function QuickTour({close}:{close:()=>void}){
+  const [step,next]=useState(0)
+  const hints=[
+    'Use Add subject to enter your codes. Try adding a sample class below.',
+    'Use Breaks to keep time free. Try reserving an hour for lunch.',
+    'Live generation updates your matches as you edit. Choose a schedule, then use PNG to save it.'
+  ]
+  return <dialog className="quickTour" aria-labelledby="tourTitle" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}>
+    <div className="stack">
+      <div className="toolbar"><strong>Quick tour · {step+1} of 3</strong><button onClick={close}>Skip</button></div>
+      <div aria-live="polite">
+        <h2 id="tourTitle">{['Welcome to SchedNU','Make room for lunch','Pick your schedule'][step]}</h2>
+        <p>{hints[step]}</p>
+      </div>
+      <div className="tourDay">
+        <strong>Monday · Sample only</strong>
+        <span>11 am</span><b>ENG101</b>
+        <span>12 pm</span><b className={step===2?'lunch':'free'}>{step===2?'Lunch break':'Free'}</b>
+        <span>1 pm</span><b className={step?'':'free'}>{step?'CS101':'Free'}</b>
+      </div>
+      <button className="primary" onClick={()=>step===2?close():next(step+1)}>{['+ Add CS101','+ Add lunch break','Start planning'][step]}</button>
+    </div>
+  </dialog>
+}
+
 function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,label,updatedAt,kind,sessionOnly}:Source & {upload:()=>void,dark:boolean,theme:()=>void,swap:()=>void,reload:()=>Promise<void>}){
   const available=Object.keys(catalog)
   const [refresh,setRefresh]=useState('')
   const [leftTab,setLeftTab]=useState('Subjects')
   const [palette,setPalette]=useState(false)
   const [menu,setMenu]=useState('')
+  const [tour,showTour]=useState(firstVisit)
+  function finishTour(){
+    dismissed=true
+    try{localStorage.setItem(tourKey,'seen')}catch{}
+    showTour(false)
+  }
   const [focus,setFocus]=useState(false)
   const [left,hideLeft]=useState(false)
   const [right,hideRight]=useState(()=>matchMedia('(max-width:1050px)').matches)
@@ -252,6 +290,7 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
         <Tool name="help" label="Help and shortcuts" onClick={()=>openMenu('help')}/>
       </div>
     </header>
+    {tour&&<QuickTour close={finishTour}/>}
     {menu&&<dialog className="workspaceMenu" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>setMenu('')} onClick={e=>{if(e.target===e.currentTarget)setMenu('')}}>
       <div className="stack">
       <div className="toolbar"><h2>{menu==='plans'?'My plans':menu==='settings'?'Settings':'Planner shortcuts'}</h2><Tool name="close" label="Close" onClick={()=>setMenu('')}/></div>
@@ -275,6 +314,7 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
         <button onClick={theme}>Use {dark?'light':'dark'} mode</button>
         <button onClick={()=>{reset(true);setMenu('')}}>Clear saved drafts</button>
       </>:<>
+        <button onClick={()=>{setMenu('');showTour(true)}}>Replay quick tour</button>
         <p>Ctrl + K · Add subjects</p><p>Ctrl + Z · Undo</p><p>Ctrl + Y or Ctrl + Shift + Z · Redo</p>
         <p>F · Toggle focus mode</p><p>Arrow keys · Browse focused results</p>
         <p>Select a class to inspect sections. Drag across an empty day to add a break. Hover over a schedule to preview it before selecting.</p>

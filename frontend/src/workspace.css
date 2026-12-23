@@ -236,3 +236,13 @@ input[hidden]{display:none!important}
   .tools{gap:1px}
 }
 @media(max-width:650px){.workspace header button.importCsv{display:none}.workspace header .tools button:nth-child(3){display:none}}
+.quickTour{width:min(390px,94%)}
+.quickTour .toolbar{justify-content:space-between;color:var(--blue)}
+.quickTour p{margin-top:6px;line-height:1.5}
+.tourDay{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 12px;background:var(--bg);padding:14px;border-radius:12px}
+.tourDay strong{grid-column:1/-1;margin-bottom:4px}
+.tourDay span,.tourDay .free{color:var(--muted);font-size:13px}
+.tourDay b{background:#96bfff;color:#11274c;border-radius:7px;padding:9px 12px}
+.tourDay b:last-child{background:#68dac3}
+.tourDay b.lunch{background:#ffdf86}
+.tourDay b.free{background:var(--panel);font-weight:400}
