@@ -1,0 +1,51 @@
+name: SchedNU Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schednu-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install dependencies including native Linux packages
+        working-directory: frontend
+        run: npm install --package-lock=false --include=optional --no-audit --no-fund
+      - name: Download approved public snapshot
+        if: vars.SEMESTER_RELEASE != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ vars.SEMESTER_RELEASE }}
+        run: gh release download "$TAG" --pattern semester.json --dir frontend/dataset
+      - name: Test browser engine and build static app
+        working-directory: frontend
+        run: |
+          npm test
+          npm run build
+          node scripts/check-site.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: frontend/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

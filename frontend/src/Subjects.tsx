@@ -1,6 +1,7 @@
 import {Icon,Tool} from './Icons'
 import {useEffect,useState} from 'react'
-import {request,names,entry,normalize,placeholder,pinError,pools,requiredCount,target,
+import {runJob} from './browser'
+import {names,entry,normalize,placeholder,pinError,pools,requiredCount,target,
   type Plan,type Pool,type Kind,type Entry,type Catalog,type Result} from './model'
 
 type Props={palette:boolean,close:()=>void,plan:Plan,catalog:Catalog,change:(patch:Partial<Plan>)=>void,select:(code:string)=>void,result?:Result,assign:(slot:string,code:string)=>void}
@@ -177,16 +178,16 @@ export function Subjects(props:Props){
     {manage&&<Manage plan={plan} catalog={catalog} kind={manage} close={()=>open(undefined)} apply={entries=>{change({entries});open(undefined)}}/>}
   </>
 }
-export function Swap({plan,demo,revision,result,code,replace}:{plan:Plan,demo:boolean,revision:string,result:Result,code:string,replace:(s:string)=>void}){
+export function Swap({plan,catalog,revision,result,code,replace}:{plan:Plan,catalog:Catalog,revision:string,result:Result,code:string,replace:(s:string)=>void}){
   const [options,set]=useState<Record<string,string>>()
   const [error,fail]=useState('')
   useEffect(()=>{
     const abort=new AbortController()
-    request<{options:Record<string,string>}>({plan,demo,revision,replace:code,picks:result.picks},abort.signal)
+    runJob<{options:Record<string,string>}>(catalog,{plan,replace:code,picks:result.picks},abort.signal)
       .then(r=>{if(!abort.signal.aborted)set(r.options)})
       .catch(e=>{if(!abort.signal.aborted)fail(String(e))})
     return ()=>abort.abort()
-  },[plan,result,demo,revision,code])
+  },[plan,result,catalog,revision,code])
   return <div className="stack">
     <h3>Replace {code}</h3>
     <p>Choosing a replacement marks it Must take and pauses {code}. Resume it in Manage options.</p>

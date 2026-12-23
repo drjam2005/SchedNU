@@ -2,7 +2,7 @@ import {type CSSProperties,useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
-import {type Source,type Plan,type ResponseData,type Entry,type Rule,request,defaults,entry,names,requiredCount,target,pools,pinError,fulfills,toggle,time,codes,days,hours} from './model'
+import {type Source,type Plan,type ResponseData,type Entry,type Rule,defaults,entry,names,requiredCount,target,pools,pinError,fulfills,toggle,time,codes,days,hours} from './model'
 import Calendar from './Calendar'
 import {RuleEditor,Settings} from './Rules'
 
@@ -18,6 +18,21 @@ const defaultLayout={left:294,right:278,density:'spacious'}
 function readLayout():typeof defaultLayout{
   try{return {...defaultLayout,...JSON.parse(localStorage.getItem('schednu:layout')||'{}')}}catch{return defaultLayout}
 }
+import {importFile,loadSource,runJob} from './browser'
+import {age} from './catalog'
+
+function DatasetStatus({label,updatedAt,sessionOnly,kind}:Pick<Source,'label'|'updatedAt'|'sessionOnly'|'kind'>){
+  const [now,tick]=useState(Date.now)
+  useEffect(()=>{const timer=setInterval(()=>tick(Date.now()),60000);return ()=>clearInterval(timer)},[])
+  const stale=updatedAt&&now-Date.parse(updatedAt)>86400000
+  return <div className="dataset">
+    <strong>{label}</strong>
+    {updatedAt&&<time className={stale?'stale':''} dateTime={updatedAt} title={new Date(updatedAt).toLocaleString()+' · '+(kind==='csv'?'File modification time':'Snapshot time')}>
+      Dataset updated {age(updatedAt,now)}</time>}
+    {sessionOnly&&<small>Session only · Browser storage unavailable</small>}
+  </div>
+}
+
 function App(){
   const [dark,setDark]=useState(()=>{
     try{const value=localStorage.getItem('schednu:theme');if(value)return value==='dark'}catch{}
@@ -26,21 +41,32 @@ function App(){
   useEffect(()=>{try{localStorage.setItem('schednu:theme',dark?'dark':'light')}catch{}},[dark])
   const [source,setSource]=useState<Source>()
   const [error,setError]=useState('')
-  async function load(demo?:boolean){
+  const picker=useRef<HTMLInputElement>(null)
+  const loadId=useRef(0)
+  async function load(mode:'default'|'demo'|'shared'='default',file?:File){
+    const id=++loadId.current
     setError('')
-    try{setSource(await request<Source>({demo}))}catch(e){setError(String(e))}
+    try{
+      const next=await (file?importFile(file):loadSource(mode))
+      if(id===loadId.current)setSource(next)
+    }catch(e){if(id===loadId.current)setError(String(e))}
   }
   useEffect(()=>{void load()},[])
+  const upload=()=>picker.current?.click()
   return <div className={dark?'app dark':'app'} style={paletteVars(dark) as CSSProperties}>
     <main>
-      {source&&error&&<p role="alert" className="alert">{error}</p>}
-      {source?<Planner dark={dark} theme={()=>setDark(!dark)} key={String(source.demo)} {...source} swap={()=>load(!source.demo)} reload={()=>load(false)}/>:
-        error?<article className="p-5"><p role="alert">{error}</p><button onClick={()=>load(true)}>Try demo</button></article>:<p>Reading local offerings…</p>}
+      <input hidden ref={picker} type="file" accept=".csv,text/csv" aria-label="Choose offerings CSV" onChange={e=>{
+        const file=e.target.files?.[0];e.target.value=''
+        if(file)void load('default',file)
+      }}/>
+      {source&&error&&<p role="alert" className="alert">{error} <button onClick={()=>setError('')}>Dismiss</button></p>}
+      {source?<Planner dark={dark} theme={()=>setDark(!dark)} key={String(source.demo)} {...source} upload={upload} swap={()=>load(source.demo?'default':'demo')} reload={()=>load('shared')}/>:
+        error?<article className="p-5"><p role="alert">{error}</p><button onClick={upload}>Import CSV</button><button onClick={()=>load('demo')}>Try demo</button></article>:<p>Reading local offerings…</p>}
     </main>
   </div>
 }
 
-function Planner({catalog,demo,local,revision,swap,reload,dark,theme}:Source & {dark:boolean,theme:()=>void,swap:()=>void,reload:()=>Promise<void>}){
+function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,label,updatedAt,kind,sessionOnly}:Source & {upload:()=>void,dark:boolean,theme:()=>void,swap:()=>void,reload:()=>Promise<void>}){
   const available=Object.keys(catalog)
   const [refresh,setRefresh]=useState('')
   const [leftTab,setLeftTab]=useState('Subjects')
@@ -96,7 +122,7 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme}:Source & {
     if(previous.current!==catalog){
       notice(changedOfferings(previous.current,plan,catalog))
       previous.current=catalog
-      setRefresh('Loaded '+new Date().toLocaleTimeString())
+      setRefresh('Checked '+new Date().toLocaleTimeString())
       run({plan,extended:false})
     }
     status('Saving…')
@@ -169,13 +195,13 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme}:Source & {
     setBusy(true)
     const timer=setTimeout(async()=>{
       try{
-        const response=await request<ResponseData>({plan,demo,revision,extended:trigger.plan===plan&&trigger.extended},controller.signal)
+        const response=await runJob<ResponseData>(catalog,{plan,extended:trigger.plan===plan&&trigger.extended},controller.signal)
         if(!controller.signal.aborted){setData(response);tab(!response.full.count&&!!response.preliminary.count)}
       }catch(e){if(!controller.signal.aborted)setError(String(e))}
       finally{if(!controller.signal.aborted)setBusy(false)}
     },trigger.plan===plan?0:300)
     return ()=>{clearTimeout(timer);controller.abort()}
-  },[plan,live,trigger,demo,revision])
+  },[plan,live,trigger,demo,revision,catalog])
   const update=(c:string,patch:Partial<Entry>)=>change({entries:plan.entries.map(e=>e.code===c?{...e,...patch}:e)})
   const page=prelim?data?.preliminary:data?.full
   const result=page?.results[idx]
@@ -215,10 +241,12 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme}:Source & {
     <header>
       <div className="brand"><span className="logo"><Icon name="calendar" size={30}/></span>Sched<span>NU</span></div>
       <button className="planTitle" aria-label={'My plans · '+planName} onClick={()=>openMenu('plans')} aria-expanded={menu==='plans'}><span>{planName}</span><Icon name="down" size={16}/></button>
+      <DatasetStatus {...{label,updatedAt,sessionOnly,kind}}/>
       <div className="tools">
+        <button className="importCsv" onClick={upload}>Import CSV</button>
         <Tool name="undo" label="Undo" disabled={!history.current.past.length} onClick={()=>travel(false)}/>
         <Tool name="redo" label="Redo" disabled={!history.current.future.length} onClick={()=>travel(true)}/>
-        {(!demo||!local)&&<Tool name="reload" label="Reload CSV" onClick={()=>{saveDraft(demo,plan,live,catalog);void reload()}}/>}
+        {(!demo||!local)&&<Tool name="reload" label={label==='Personal CSV'?'Return to default offerings':'Refresh offerings'} onClick={()=>{if(label==='Personal CSV'&&!confirm('Remove the imported CSV from this browser and return to the default dataset? Your plan will stay saved.'))return;saveDraft(demo,plan,live,catalog);void reload()}}/>}
         <Tool name={dark?'sun':'moon'} label={dark?'Light mode':'Dark mode'} onClick={theme}/>
         <Tool name="settings" label="Appearance and settings" onClick={()=>openMenu('settings')}/>
         <Tool name="help" label="Help and shortcuts" onClick={()=>openMenu('help')}/>
@@ -234,7 +262,10 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme}:Source & {
         <button onClick={()=>{reset(false);setMenu('')}}>New plan</button>
         <button onClick={()=>{reset(false,false,-1,true);setMenu('')}}>Duplicate plan</button>
         {pools.some(k=>plan.slots[k].length>0)&&<button onClick={()=>{reset(false,true);setMenu('')}}>New plan with these pools</button>}
-        {local&&<button onClick={tryDemo}>{demo?'Use local CSV':'Try demo'}</button>}
+        <DatasetStatus {...{label,updatedAt,sessionOnly,kind}}/>
+        {updatedAt&&<p>{new Date(updatedAt).toLocaleString()} · {kind==='csv'?'File modification time':'Snapshot time'}</p>}
+        <button onClick={()=>{setMenu('');upload()}}>Import offerings CSV</button>
+        {local&&<button onClick={tryDemo}>{demo?'Use my offerings':'Try demo'}</button>}
         {copies.length>0&&<><h3>Previous plans</h3>{copies.map((c,i)=><button key={i} onClick={()=>{reset(false,false,i);setMenu('')}}>{c.name}</button>)}</>}
       </>:menu==='settings'?<>
         <label>Workspace density<select value={layout.density} onChange={e=>layoutSet({...layout,density:e.target.value})}>
@@ -317,7 +348,7 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme}:Source & {
           {current.paused?<button onClick={()=>update(active,{paused:false})}>Resume paused option</button>:
             <label><input type="checkbox" checked={current.must} disabled={!!pinnedAtLimit&&!current.pin&&!current.must} onChange={()=>update(active,{must:!current.must})}/> Must take this subject</label>}
           {result?.picks[active]&&!current.pin&&(!swapping?<button onClick={()=>swapMode(true)}>Change elective</button>:
-            <Swap plan={plan} demo={demo} revision={revision} code={active} result={result} replace={next=>{
+            <Swap plan={plan} catalog={catalog} revision={revision} code={active} result={result} replace={next=>{
               change({entries:plan.entries.map(e=>e.code===active?{...e,must:false,paused:true}:e.code===next?{...e,must:true,paused:false}:e)})
               select('')
             }}/>)}
@@ -346,10 +377,13 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme}:Source & {
       </aside>
     </section>
     <nav className="mobileNav">{['subjects','calendar','results'].map(v=><button key={v} aria-pressed={mobile===v} onClick={()=>{setFocus(false);select('');go(v)}}>{v}</button>)}</nav>
-    <footer><span className="online"/> Offline ready <span>{demo?'Demo':'Local CSV'} · {available.length} subjects</span><span role="status">{saved}</span><button onClick={()=>openMenu('help')}>Keyboard shortcuts</button></footer>
+    <footer><span className="online"/> On-device planning <span>{label} · {available.length} subjects</span><span role="status">{saved}</span><button onClick={()=>openMenu('help')}>Keyboard shortcuts</button></footer>
     {editing&&<dialog ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={()=>editRule(null)}><h2>Time rule</h2><RuleEditor initial={editing.r} cancel={()=>editRule(null)} remove={editing.i<0?undefined:()=>{change({rules:plan.rules.filter((_,j)=>j!==editing.i)});editRule(null)}} save={r=>{
         const rules=plan.rules.slice();rules[editing.i<0?rules.length:editing.i]=r;change({rules});editRule(null)
       }}/></dialog>}
   </div>
+}
+if(import.meta.env.PROD&&'serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>console.warn('Offline caching is unavailable.'))
 }
 createRoot(document.getElementById('root')!).render(<App/>)

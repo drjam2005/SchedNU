@@ -1,7 +1,7 @@
 export type Meeting={day:string|null,start:number|null,end:number|null,room:string|null,instructor:string|null}
 export type Section={code:string,title:string,section:string,units:number,slots:number,meetings:Meeting[],bracketed:boolean,sample?:boolean}
 export type Catalog=Record<string,Section[]>
-export type Source={catalog:Catalog,demo:boolean,local:boolean,revision:string}
+export type Source={catalog:Catalog,demo:boolean,local:boolean,revision:string,kind:'demo'|'csv'|'shared',label:string,updatedAt?:string,sessionOnly?:boolean}
 export const pools=['course','general'] as const
 export type Pool=typeof pools[number]
 export type Kind='required'|Pool
@@ -21,13 +21,6 @@ export const entry=(code:string,i:number,kind:Kind='required'):Entry=>({code,kin
 export const defaults:Plan={entries:[],rules:[],gap:60,maxRun:2,experimental:false,full:false,partial:false,slots:{course:[],general:[]},extra:{course:0,general:0},strength:'Balanced',maximize:false,preset:'Balanced',limits:{},preferred:[],excluded:[],limit:10}
 export const toggle=(items:string[],s:string)=>items.includes(s)?items.filter(v=>v!==s):[...items,s]
 export const freshRule:Rule={type:'Fixed',name:'',days:'MTWRF',start:720,end:780,duration:60}
-export async function request<T>(body:unknown,signal?:AbortSignal):Promise<T>{
-  const resp=await fetch('/api/planner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal})
-  if(!resp.ok) throw Error('Restart the SchedNU development server to enable the local planner.')
-  const data=await resp.json()
-  if(data.error)throw Error(data.error)
-  return data
-}
 export const requiredCount=(p:Plan)=>p.entries.filter(e=>e.kind==='required').length+p.slots.course.length+p.slots.general.length
 export const target=(p:Plan,k:Pool)=>p.slots[k].length+p.extra[k]
 export const normalize=(s:string)=>s.trim().toUpperCase().replace(/\s+/g,'')

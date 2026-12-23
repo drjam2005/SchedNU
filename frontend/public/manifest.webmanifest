@@ -1,0 +1,6 @@
+{
+  "name":"SchedNU Semester Planner","short_name":"SchedNU",
+  "start_url":"./","scope":"./","display":"standalone",
+  "background_color":"#e4e9f0","theme_color":"#172b52",
+  "icons":[{"src":"calendar.svg","sizes":"any","type":"image/svg+xml"}]
+}

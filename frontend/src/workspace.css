@@ -223,3 +223,16 @@ dialog.exportDialog{width:min(1060px,96%);max-height:94dvh}
   .workspace .calTools button.exportButton{border:0;padding:4px}
   .workspace .calTools button.tool,.workspace .calTools button.weekends{padding:4px}
 }
+.dataset{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12px;color:var(--muted)}
+.dataset strong{color:var(--ink)}
+.dataset .stale{color:#90530b;font-weight:650}
+.dark .dataset .stale{color:#ffcd76}
+.dataset small{background:var(--tint);color:var(--ink)}
+.workspace header button.importCsv{font-size:12px;font-weight:670;border:1px solid var(--line);white-space:nowrap}
+input[hidden]{display:none!important}
+@media(max-width:1050px){
+  .workspace header{height:auto;min-height:56px;flex-wrap:wrap;gap:4px 8px;padding-block:7px}
+  header .dataset{order:3;flex:0 0 100%;justify-content:center;font-size:11px}
+  .tools{gap:1px}
+}
+@media(max-width:650px){.workspace header button.importCsv{display:none}.workspace header .tools button:nth-child(3){display:none}}
