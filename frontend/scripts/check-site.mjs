@@ -17,6 +17,8 @@ for(const file of files){
   }
 }
 const data=JSON.parse(await readFile('dist/semester.json','utf8'))
-if(data)for(const sections of Object.values(data.catalog))for(const s of sections)
-  for(const m of s.meetings)assert.equal(m.instructor,null)
+assert.ok(Number.isFinite(Date.parse(data.updatedAt)))
+assert.ok(Object.keys(data.catalog).length)
+const {parseCSV}=await import('../src/catalog.ts')
+assert.equal(JSON.stringify(data.catalog),JSON.stringify(parseCSV(await readFile('../offerings.csv','utf8'))))
 console.log('Static site checks passed')

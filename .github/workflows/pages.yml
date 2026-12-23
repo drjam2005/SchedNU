@@ -16,22 +16,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: Install dependencies including native Linux packages
         working-directory: frontend
         run: npm install --package-lock=false --include=optional --no-audit --no-fund
-      - name: Download approved public snapshot
-        if: vars.SEMESTER_RELEASE != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ vars.SEMESTER_RELEASE }}
-        run: gh release download "$TAG" --pattern semester.json --dir frontend/dataset
       - name: Test browser engine and build static app
         working-directory: frontend
         run: |
           npm test
+          export OFFERINGS_UPDATED_AT="$(git log -1 --format=%cI -- ../offerings.csv)"
+          test -n "$OFFERINGS_UPDATED_AT"
           npm run build
           node scripts/check-site.mjs
       - uses: actions/upload-pages-artifact@v4

@@ -6,7 +6,6 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build && node scripts/site.mjs",
     "preview": "vite preview",
-    "prepare:semester": "node scripts/semester.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs"
   },
   "dependencies": {
