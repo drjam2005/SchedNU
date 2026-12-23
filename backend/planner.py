@@ -10,7 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .offerings import read_offerings
-from .scheduler import solve
+from .scheduler import replacements, solve
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -51,6 +51,8 @@ def main(request):
     catalog = {}
     for row in rows:
         catalog.setdefault(row['code'], []).append(row)
+    if 'replace' in request:
+        return dict(options=replacements(catalog, request['plan'], request['replace'], request['picks']))
     if 'plan' in request:
         return solve(catalog, request['plan'], 12 if request.get('extended') else 3)
     return dict(catalog=catalog, demo=use_demo, local=local, revision=revision)

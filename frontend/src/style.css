@@ -87,3 +87,25 @@ i{height:34px;width:10px;border-radius:6px;box-shadow:0 0 0 1px var(--panel)}
 footer{text-align:center;font-size:12px}
 @media(max-width:1130px){section{grid-template-columns:240px minmax(0,1fr)}.results{grid-column:2;grid-row:1;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;align-items:center}.center{grid-column:2;grid-row:2}aside:first-child{grid-row:1/3}}
 @media(max-width:780px){section{display:flex;flex-direction:column;align-items:stretch}.wrap{width:94%}main{padding:20px 0}.heading{gap:15px}.results{order:1}.center{order:2}}
+.typeBadge.general{background:#e9dfff;color:#53288c}
+.dark .typeBadge.general{background:#513878;color:#f5eaff}
+.pool{border-top:1px solid var(--line);padding-top:6px;font-size:13px}
+.pool .toolbar{font-size:12px;gap:3px}
+.pool .toolbar button:not(.block,.swatch){padding:4px}
+.poolStatus{font-weight:650;color:var(--muted)}
+.poolStatus.Incomplete{color:#9a4703}
+.dark .poolStatus.Incomplete{color:#ffcf6d}
+.poolStatus.Fulfilled{color:#06725b}
+.dark .poolStatus.Fulfilled{color:#8bf6d5}
+dialog.manage{width:min(650px,96%)}
+.manage textarea{border:1px solid var(--line);background:var(--bg);padding:10px;border-radius:8px}
+.optionList{max-height:175px;overflow-y:auto}
+.optionList button:not(.block,.swatch){display:block;width:100%;font-size:13px;text-align:left;margin-bottom:4px}
+.candidate{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,24%) auto;gap:8px;align-items:center}
+.candidate p{font-size:12px}
+.actions{position:sticky;bottom:-22px;background:var(--panel);padding:14px 0;justify-content:flex-end}
+.tabs{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.rankGroup{font-size:11px;margin-top:8px;overflow-wrap:anywhere}
+.badgeLine{font-weight:660;font-size:10px}
+@media(min-width:1131px){section{grid-template-columns:265px minmax(0,1fr) 212px}}
+@media(max-width:480px){.candidate{grid-template-columns:1fr auto}.candidate>div{grid-column:1/-1}}

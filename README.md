@@ -17,12 +17,16 @@ Open the loopback URL printed by Vite. If dependencies are already installed, sk
 
 ## Plan a week
 1. Place a single semester's export at `offerings.csv` beside this README. Without it the planner starts with sample data. See [download instructions](docs/MYADNU_INTEGRATION.md).
-2. Add codes as Required or Elective. By default all are included. Set an exact elective count to choose a subset. Partial schedules are opt-in and prioritize required subjects. Pin or mark a subject must-include to prevent its omission.
+2. Add regular codes as Required. Add each curriculum placeholder as Course elective or General elective. For example, two course placeholders and one general placeholder request two different course subjects and one general subject. Use Manage options for each group to search or paste approved codes. An unannounced elective yields a preliminary schedule. Missing regular classes require explicit opt-in.
 3. Click a subject or meeting to see times, instructors, colors and section controls. Add time rules from the sidebar or drag across a day. Use Ctrl+Z and Ctrl+Y or Ctrl+Shift+Z outside text fields.
 4. Live generation waits 300 ms after edits. Turn it off to generate on demand. Choose a ranked result, or extend an unfinished search. The count covers matching combinations at the best subject coverage found. Results initially show ten and can expand to 100.
 5. Verify TBA meetings and bracketed units. Standard mode requires a 60-minute reset. Shorter gaps require experimental mode and affected schedules display an enrollment warning. The rule is student-reported and does not guarantee enrollment.
 
-Plans reset on reload or dataset switch. The local CSV and its normalized cache `private-offerings.sqlite` are ignored by Git. Remove both to clear offering data. A refreshed CSV requires reloading the page. Do not serve the app publicly. Production assets require the accompanying local worker middleware, available with `npm.cmd exec vite preview` after building.
+## Elective choices
+Priority candidates are tried before substitutes. Preferred is a softer ranking preference. A pinned section or Must take choice cannot be dropped. Click an unpinned elective and choose Change elective to check replacements. A confirmed replacement pauses the old code and marks the new one Must take. Resume paused subjects under Manage options. Sections & extras also allows voluntary additional subjects and swapping placeholder assignments. Verify eligibility with your department.
+
+## Local storage
+Demo and CSV drafts are separate in browser storage for the current host and port. New plan keeps the previous draft under Previous plans. Clear saved drafts removes both sets. Replace the file and click Reload CSV to revalidate without resetting selections. The CSV and normalized cache `private-offerings.sqlite` are ignored by Git. Remove both to clear offering data. Do not serve the app publicly. Production assets require the accompanying local worker middleware, available with `npm.cmd exec vite preview` after building.
 
 ## Project references
 Start with [requirements](docs/PRD.md), [roadmap](docs/ROADMAP.md), [rules](docs/SCHEDULING_RULES.md) and [privacy boundaries](docs/MYADNU_INTEGRATION.md). The original code.js is reference material only. Never commit personal data.

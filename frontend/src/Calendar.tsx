@@ -1,17 +1,18 @@
 import {useRef,useState} from 'react'
-import {codes,days,time,hours,freshRule,type Plan,type Rule,type Section,type Result} from './model'
+import {names,fulfills,codes,days,time,hours,freshRule,type Plan,type Rule,type Section,type Result} from './model'
 
-type Block={day:string,start:number,end:number,title:string,info:string,detail:string,color:string,code?:string,index?:number}
+type Block={badge?:string,day:string,start:number,end:number,title:string,info:string,detail:string,color:string,code?:string,index?:number}
 type Props={plan:Plan,result:Result,sections:Section[],select:(code:string)=>void,edit:(i:number,r:Rule)=>void}
 export default function Calendar({plan,result,sections,select,edit}:Props){
   const [weekend,setWeekend]=useState(false)
   const drag=useRef<number|null>(null)
   const blocks:Block[]=[]
   for(const s of sections){
+    const subject=plan.entries.find(e=>e.code===s.code)!
     for(const m of s.meetings){
       if(m.day && m.start!==null && m.end!==null)blocks.push({day:m.day,start:m.start,end:m.end,
         code:s.code,title:s.code+' · '+s.section,info:m.room||'Room TBA',detail:m.instructor||'Instructor TBA',
-        color:'c'+plan.entries.find(e=>e.code===s.code)!.color})
+        color:'c'+subject.color,badge:subject.kind==='required'?undefined:names[subject.kind]+' · '+(fulfills(result,s.code)||'Extra')})
     }
   }
   plan.rules.forEach((r,index)=>{
@@ -46,10 +47,10 @@ export default function Calendar({plan,result,sections,select,edit}:Props){
           {blocks.filter(b=>b.day===codes[j]).map((b,i)=>{
             const click=()=>b.code?select(b.code):edit(b.index!,plan.rules[b.index!])
             const period=time(b.start)+' – '+time(b.end)
-            return <button key={i} className={'block '+b.color} title={[b.title,period,b.info,b.detail].join(' · ')}
+            return <button key={i} className={'block '+b.color} title={[b.title,period,b.info,b.detail,b.badge].filter(Boolean).join(' · ')}
               onClick={click} onContextMenu={e=>{e.preventDefault();click()}}
               style={{top:b.start-first*60+2,height:Math.max(12,b.end-b.start-4)}}>
-              <strong>{b.title}</strong><div>{period}</div><div>{b.info}</div>{b.end-b.start>=90&&<div>{b.detail}</div>}
+              <strong>{b.title}</strong><div>{period}</div>{b.badge&&<div className="badgeLine">{b.badge}</div>}{(!b.badge||b.end-b.start>=75)&&<div>{b.info}</div>}{b.end-b.start>=90&&<div>{b.detail}</div>}
             </button>
           })}
         </div>)}

@@ -19,16 +19,18 @@ export function RuleEditor({initial,save,cancel,remove}:{initial:Rule,save:(r:Ru
   </form>
 }
 export function Settings({plan:p,change,edit}:{plan:Plan,change:(v:Partial<Plan>)=>void,edit:(index:number,r:Rule)=>void}){
-  const n=p.entries.filter(e=>e.elective).length
   return <>
     <h3>Breaks & availability</h3>
     {p.rules.map((r,i)=><button className="rule" key={i} onClick={()=>edit(i,r)}>{r.name} · {days.filter((_,j)=>r.days.includes(codes[j])).join(' ')}<br/>{time(r.start)} – {time(r.end)}</button>)}
     <button onClick={()=>edit(-1,freshRule)}>+ Add time rule</button>
     <h3>Preferences</h3>
     <label>Rank by<select value={p.preset} onChange={e=>change({preset:e.target.value})}>{['Balanced','Early Bird','Night Owl','Compact','Fewer Campus Days'].map(s=><option key={s}>{s}</option>)}</select></label>
-    {n>0&&<label>Electives to take<select value={p.choose} onChange={e=>change({choose:+e.target.value})}><option value={0}>All listed</option>{Array.from({length:n},(_,i)=><option key={i} value={i+1}>Exactly {i+1}</option>)}</select></label>}
-    <label><input type="checkbox" checked={p.partial} onChange={()=>change({partial:!p.partial})}/> Allow partial schedules</label>
-    {p.partial&&<p>Prioritizes required subjects. Pins and must-includes stay mandatory.</p>}
+    <label>Elective preferences<select value={p.strength} onChange={e=>change({strength:e.target.value})}>
+      {['Schedule first','Balanced','Electives first'].map(v=><option key={v}>{v}</option>)}
+    </select></label>
+    <label><input type="checkbox" checked={p.maximize} onChange={()=>change({maximize:!p.maximize})}/> Maximize subject count</label>
+    <label><input type="checkbox" checked={p.partial} onChange={()=>change({partial:!p.partial})}/> Allow missing required classes</label>
+    {p.partial&&<p>Pins and must-includes stay mandatory.</p>}
     <label><input type="checkbox" checked={p.full} onChange={()=>change({full:!p.full})}/> Include full sections</label>
     <details><summary>Limits & experimental mode</summary><div className="stack">
       <label>Consecutive classes<select value={p.maxRun} onChange={e=>change({maxRun:+e.target.value})}><option>1</option><option>2</option></select></label>

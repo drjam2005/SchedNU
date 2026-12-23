@@ -1,5 +1,5 @@
 # Delivery sequence
-M1–M3 have a runnable local implementation. A single CSV-backed SQLite cache from M4 is also available. The current solver and HTTP adapter are described in ARCHITECTURE.md. Multiple independent elective pools, advanced scoring, inline section previews, saved plans and exports remain follow-up work.
+M1–M3 have a runnable local implementation. A single CSV-backed SQLite cache from M4 is also available. The current solver and HTTP adapter are described in ARCHITECTURE.md. Independent elective pools, swaps, local draft restoration and CSV reload are available. Advanced scoring, inline section previews, bookmarked results and exports remain follow-up work.
 
 1. M1 — Foundation, design tokens, fictional dataset and demo preview.
 2. M2 — Independent scheduling engine, compatibility checks and tests.

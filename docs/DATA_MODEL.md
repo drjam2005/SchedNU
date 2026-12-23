@@ -1,4 +1,5 @@
 # Local model
+- Manual drafts store actual entries with kind required, course or general, per-pool placeholder lists and additional counts. An entry has a preference, optional hard inclusion, section pin, excluded sections, color and paused flag. Results contain selected codes by pool, placeholder assignments, missing regular codes and substitutions. Assignments belong to generated results. Inactive pools retain their candidates.
 - Term snapshot has term, source, fetched time, completeness and permitted raw offering rows. Keep the latest complete snapshot per scope and term.
 - Subject has code, title, units and optional explicit prerequisite or elective metadata. Upcoming selections are profile-scoped. Unknown fields remain null.
 - Offering has term-scoped ID, subject code, section, instructor, capacity, enrollment, slots, meeting status and optional explicit linked offering IDs. Do not infer lecture pairings by similar names.
