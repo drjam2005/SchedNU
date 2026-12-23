@@ -1,0 +1,72 @@
+import {useEffect,useRef,useState} from 'react'
+import {drawSchedule,initialOptions,type Options,type Schedule} from './png'
+import {Icon,Tool} from './Icons'
+
+const toggles=[
+  ['dark','Dark background'],['titles','Full subject names'],['section','Sections'],
+  ['times','Meeting times'],['rooms','Rooms'],['instructors','Instructors'],
+  ['breaks','Breaks'],['empty','Include empty days']
+] as const
+
+export function ExportDialog({dark,title,close,...schedule}:Schedule&{dark:boolean,title:string,close:()=>void}){
+  const canvas=useRef<HTMLCanvasElement>(null)
+  const [options,set]=useState<Options>({...initialOptions,dark,title})
+  const [error,report]=useState('')
+  const [size,dimensions]=useState('')
+  const [saving,save]=useState(false)
+  const update=(patch:Partial<Options>)=>{dimensions('');set({...options,...patch})}
+  const {plan,result,sections,number}=schedule
+  useEffect(()=>{
+    let canceled=false
+    async function paint(){
+      try{
+        await document.fonts?.ready
+        if(canceled||!canvas.current)return
+        const image=canvas.current
+        drawSchedule(image,{plan,result,sections,number},options)
+        dimensions(image.width+' × '+image.height+' px')
+        report('')
+      }catch(e){report(String(e));dimensions('')}
+    }
+    void paint()
+    return ()=>{canceled=true}
+  },[options,plan,result,sections,number])
+  function download(){
+    if(!canvas.current||!size)return
+    save(true)
+    canvas.current.toBlob(blob=>{
+      save(false)
+      if(!blob){report('Could not create the image. Try fewer details.');return}
+      const url=URL.createObjectURL(blob)
+      const link=document.createElement('a')
+      link.href=url
+      const base=options.title.trim().replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,65)||'Schedule'
+      link.download=base+'-'+number+(result.preliminary?'-preliminary':'')+(result.warnings.length?'-not-enrollable':'')+'.png'
+      document.body.append(link)
+      link.click();link.remove()
+      setTimeout(()=>URL.revokeObjectURL(url),30000)
+    },'image/png')
+  }
+  return <dialog className="exportDialog" aria-label="Export schedule as PNG" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}>
+    <div className="toolbar"><h2>Export schedule #{number}</h2><Tool name="close" label="Close export" onClick={close}/></div>
+    <div className="exportGrid">
+      <div className="pngPreview"><canvas ref={canvas} aria-label="Schedule image preview"/><p>{size}</p></div>
+      <div className="stack">
+        <label>Title<input maxLength={64} value={options.title} onChange={e=>update({title:e.target.value})}/></label>
+        <label>Student name (optional)<input maxLength={60} value={options.student} onChange={e=>update({student:e.target.value})}/></label>
+        <div className="pair">
+          <label>Template<select value={options.template} onChange={e=>update({template:e.target.value as Options['template']})}>
+            <option>Classic</option><option>Minimal</option><option>Wallpaper</option>
+          </select></label>
+          <label>Orientation<select disabled={options.template==='Wallpaper'} value={options.template==='Wallpaper'||options.portrait?'Portrait':'Landscape'} onChange={e=>update({portrait:e.target.value==='Portrait'})}>
+            <option>Landscape</option><option>Portrait</option>
+          </select></label>
+        </div>
+        <div className="exportFields">{toggles.map(([key,label])=><label key={key}><input type="checkbox" checked={options[key]} onChange={()=>update({[key]:!options[key]})}/> {label}</label>)}</div>
+        {(result.preliminary||result.warnings.length>0)&&<p className="alert">The image includes all enrollment and preliminary warnings.</p>}
+        {error&&<p className="alert" role="alert">{error}</p>}
+        <button className="primary" disabled={!size||saving} onClick={download}><Icon name="download"/> {saving?'Creating image…':'Download PNG'}</button>
+      </div>
+    </div>
+  </dialog>
+}

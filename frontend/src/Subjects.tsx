@@ -1,8 +1,9 @@
+import {Icon,Tool} from './Icons'
 import {useEffect,useState} from 'react'
 import {request,names,entry,normalize,placeholder,pinError,pools,requiredCount,target,
   type Plan,type Pool,type Kind,type Entry,type Catalog,type Result} from './model'
 
-type Props={plan:Plan,catalog:Catalog,change:(patch:Partial<Plan>)=>void,select:(code:string)=>void,result?:Result,assign:(slot:string,code:string)=>void}
+type Props={palette:boolean,close:()=>void,plan:Plan,catalog:Catalog,change:(patch:Partial<Plan>)=>void,select:(code:string)=>void,result?:Result,assign:(slot:string,code:string)=>void}
 
 export function Badge({kind}:{kind:Kind}){
   return <span className={'typeBadge '+(kind==='required'?'':kind==='course'?'elective':'general')}>{names[kind]}</span>
@@ -73,41 +74,69 @@ function Manage({plan,catalog,kind,apply,close}:{plan:Plan,catalog:Catalog,kind:
   </dialog>
 }
 
-export function Subjects({plan,catalog,change,select,result,assign}:Props){
+function Palette({catalog,plan,change,close}:Props){
   const [input,type]=useState('')
   const [kind,choose]=useState<Kind>('required')
-  const [manage,open]=useState<Pool>()
+  const [pos,point]=useState(0)
+  const [note,notify]=useState('')
+  const bulk=/[,;\n]/.test(input)
   const code=normalize(input)
-  const existing=plan.entries.find(e=>e.code===code)
-  const slot=placeholder(plan,code)
-  const required=plan.entries.filter(e=>e.kind==='required')
-  function add(){
-    if(!code||slot===kind||(kind==='required'&&existing?.kind==='required'))return
-    if((existing||slot)&&!confirm('Reclassify '+code+' as '+names[kind]+'? The previous role will be removed.'))return
+  const matches=kind==='required'&&!bulk?Object.keys(catalog).filter(c=>c.includes(code)||catalog[c][0].title.toUpperCase().includes(input.trim().toUpperCase())).sort((a,b)=>Number(b===code)-Number(a===code)).slice(0,40):[]
+  function add(items:string[]){
     const slots={...plan.slots}
-    if(slot)slots[slot]=slots[slot].filter(c=>c!==code)
-    const entries=plan.entries.filter(e=>e.code!==code)
-    if(kind==='required')entries.push({...entry(code,entries.length),color:existing?.color??entries.length%6})
-    else slots[kind]=[...slots[kind],code]
-    change({slots,entries});type('')
+    let entries=plan.entries.slice()
+    const added:string[]=[]
+    for(const c of new Set(items.map(normalize).filter(Boolean))){
+      const existing=entries.find(e=>e.code===c)
+      const slot=placeholder({...plan,slots},c)
+      if(slot===kind||(kind==='required'&&existing?.kind==='required'))continue
+      if((existing||slot)&&!confirm('Move '+c+' to '+names[kind]+'? Its previous role will be removed.'))continue
+      if(slot)slots[slot]=slots[slot].filter(x=>x!==c)
+      entries=entries.filter(e=>e.code!==c)
+      if(kind==='required')entries.push({...entry(c,entries.length),color:existing?.color??entries.length%10})
+      else slots[kind]=[...slots[kind],c]
+      added.push(c)
+    }
+    if(!added.length){notify('No new codes to add.');return}
+    if(requiredCount({...plan,entries,slots})>40){notify('Choose up to 40 requirements.');return}
+    change({slots,entries});notify('Added '+added.join(', '));type('');point(0)
   }
+  return <dialog className="palette" ref={el=>{if(el&&!el.open){el.showModal();el.querySelector('input')?.focus()}}} onCancel={close}>
+    <div className="toolbar"><h2>Add subjects</h2><Tool name="close" label="Close subject search" onClick={close}/></div>
+    <div className="tabbar">{(Object.keys(names) as Kind[]).map(k=><button key={k} aria-pressed={kind===k} onClick={()=>{choose(k);point(0);notify('')}}>{names[k]}</button>)}</div>
+    <div className="searchbar"><Icon name="search"/><input autoFocus aria-label="Subject search" placeholder={kind==='required'?'Search code or title, or paste several codes':'Enter curriculum codes'} value={input}
+      onChange={e=>{type(e.target.value);point(0);notify('')}} onPaste={e=>{
+        const text=e.clipboardData.getData('text')
+        if(/[\r\n]/.test(text)){e.preventDefault();type(text.replace(/[\r\n]+/g,','));point(0)}
+      }} onKeyDown={e=>{
+        if(e.key==='Enter'){e.preventDefault();add(bulk?input.split(/[,;]+/):[matches[pos]||code])}
+        if(matches.length&&['ArrowUp','ArrowDown'].includes(e.key)){
+          e.preventDefault();const i=(pos+(e.key==='ArrowUp'?-1:1)+matches.length)%matches.length
+          point(i);document.getElementById('match-'+i)?.scrollIntoView?.({block:'nearest'})
+        }
+      }}/></div>
+    {kind!=='required'&&<p>Each placeholder requests one {names[kind].toLowerCase()}. Add approved options in the Subjects panel.</p>}
+    <div className="choices">{matches.map((c,i)=><button key={c} id={'match-'+i} className={i===pos?'highlight':''} onClick={()=>add([c])}>
+      <strong>{c}</strong><span>{catalog[c][0].title}</span><span>{plan.entries.some(e=>e.code===c&&e.kind==='required')?'Added':catalog[c][0].units+' units'}</span>
+    </button>)}</div>
+    {!matches.length&&code&&<button className="primary" onClick={()=>add(input.split(/[,;]+/))}>{bulk?'Add codes':'Add '+code}</button>}
+    <div className="toolbar"><p role="status">{note||'↑ ↓ Navigate · Enter to add · Separate codes with commas'}</p><button onClick={close}>Done</button></div>
+  </dialog>
+}
+
+export function Subjects(props:Props){
+  const {plan,catalog,change,select,result,assign}=props
+  const [manage,open]=useState<Pool>()
+  const required=plan.entries.filter(e=>e.kind==='required')
   return <>
-    <h2>Subjects · {requiredCount(plan)}</h2>
-    <form className="stack" onSubmit={e=>{e.preventDefault();add()}}>
-      <input placeholder={kind==='required'?'Enter subject code':kind==='course'?'e.g. CSEC002':'e.g. CSGE001'} list={kind==='required'?'codes':undefined}
-        aria-label="Subject code" value={input} onChange={e=>type(e.target.value)}/>
-      <datalist id="codes">{Object.keys(catalog).filter(c=>c.includes(code)).slice(0,60).map(c=><option key={c} value={c}>{catalog[c][0].title}</option>)}</datalist>
-      <select aria-label="Subject type" value={kind} onChange={e=>choose(e.target.value as Kind)}>
-        {Object.entries(names).map(([v,n])=><option key={v} value={v}>{n}</option>)}
-      </select>
-      {kind!=='required'&&<p>Add one curriculum code per requirement. Choose actual subjects under Manage options.</p>}
-      <button className="primary" disabled={!code||slot===kind||(kind==='required'&&existing?.kind==='required')}>+ Add</button>
-    </form>
-    <details open><summary>Required · {result?required.filter(e=>result.picks[e.code]).length+'/':''}{required.length}</summary>
+    {props.palette&&<Palette {...props}/>}
+    <details open><summary>Required <span>{required.length}</span></summary>
+    {!required.length&&<p>Add your regular classes or elective requirements to start planning.</p>}
       {required.map(e=><div className="row subjectline" key={e.code}>
-        <button className="subject" onClick={()=>select(e.code)}><i className={'c'+e.color}/><div><strong>{e.code}</strong> <Badge kind={e.kind}/>
-        <p>{!catalog[e.code]?'No offerings found':e.pin?'Pinned · '+e.pin:(result?.picks[e.code]||catalog[e.code].length+' sections')}{e.must?' · Must include':''}</p></div></button>
-        <button aria-label={'Remove '+e.code} onClick={()=>change({entries:plan.entries.filter(x=>x!==e)})}>×</button>
+        <button className="subject" onClick={()=>select(e.code)}><i className={'c'+e.color}/><div><strong>{e.code}</strong>
+        <p>{catalog[e.code]?.[0]?.title||'No offerings found'}</p>
+        <span>{catalog[e.code]&&catalog[e.code][0].units+' units · '+catalog[e.code].length+' sections'} {e.pin?'· Pinned '+e.pin:result?.picks[e.code]?'· '+result.picks[e.code]:''}{e.must?' · Must include':''}</span></div></button>
+        <Tool name="close" label={'Remove '+e.code} onClick={()=>change({entries:plan.entries.filter(x=>x!==e)})}/>
       </div>)}
     </details>
     {pools.map(k=>{
@@ -122,15 +151,15 @@ export function Subjects({plan,catalog,change,select,result,assign}:Props){
       return <details key={k} className="pool" open>
         <summary>{names[k]}s · {Math.min(n,taken)}/{n}</summary>
         <div className="stack">
-          <span className={'poolStatus '+status}>{status}</span>
+          <div className="progress" title={status}><div style={{width:Math.min(100,100*taken/n)+'%'}}/></div>
           {slots.map(c=><div className="toolbar" key={c}>
             <strong>{c}</strong> → {result?.assignments[c]?<button onClick={()=>select(result.assignments[c])}>{result.assignments[c]}</button>:'Pending'}
             <button aria-label={'Remove '+c} onClick={()=>change({slots:{...plan.slots,[k]:slots.filter(x=>x!==c)}})}>×</button>
           </div>)}
-          <p>{options.length} eligible · {offered} offered</p>
+          <p>{options.length} eligible · {offered} offered · {status}</p>
           {offered<n&&<p className="alert">Need {n-offered} more offered {k} elective{n-offered===1?'':'s'}.</p>}
           {result&&taken<n&&offered>=n&&<p className="alert">{n-taken} unresolved in this schedule. Review conflicts, slots and restrictions.</p>}
-          <button aria-label={'Manage '+k+' options'} onClick={()=>open(k)}>Manage options</button>
+          <button aria-label={'Manage '+k+' options'} onClick={()=>open(k)}><Icon name="settings" size={16}/> Manage options <Icon name="right" size={14}/></button>
           <details><summary>Sections & extras</summary>
             {result&&taken>0&&(taken>1||n>1)&&slots.map(c=><label key={c}>{c}
               <select aria-label={'Assignment for '+c} value={result.assignments[c]||''} onChange={e=>assign(c,e.target.value)}>

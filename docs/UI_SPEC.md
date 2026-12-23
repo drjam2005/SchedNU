@@ -1,5 +1,12 @@
 # Student experience
-Use navy, gold, locally bundled Inter, customizable pastel subject colors and system-aware light/dark themes. Maintain keyboard focus, text status labels and touch alternatives. Desktop uses collapsible controls, weekly calendar and ranked results. Mobile uses tabs, sheets and horizontal calendar scrolling.
+Use navy, gold, locally bundled Inter, ten high-contrast subject colors and system-aware light/dark themes. Maintain keyboard focus, text status labels and touch alternatives. Desktop uses collapsible controls, weekly calendar and ranked results. Mobile uses bottom navigation and horizontal calendar scrolling.
+
+## Workspace
+The desktop side panels scroll independently. Drag the dividers or use their arrow buttons to resize or collapse. The settings menu offers spacious, comfortable and compact density. Save theme, density and desktop widths locally. On smaller screens results use a drawer or a dedicated tab.
+
+Show exactly one miniature timetable. Start at Best match. Hover or keyboard focus on a compact alternative temporarily changes only the miniature preview and its metrics. Leaving or blurring restores the selected schedule. Clicking a result, using the pager or navigating results with arrow keys updates the main calendar. Selecting a meeting opens section details in place of results. Preserve enrollment warnings on the main schedule.
+
+Use Ctrl+K for subject search, F for calendar focus, and Escape to dismiss focus mode. The plan menu groups rename, duplicate, previous drafts and demo switching. Generation controls stay at the bottom of the input panel.
 
 ## Entry
 Connect, import CSV or explore fictional data. Guide through semester, subjects, preferences and generation. Skippable replayable tutorial teaches selection, generation, breaks, pins, alternatives and export in under two minutes.

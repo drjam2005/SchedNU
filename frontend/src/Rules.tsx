@@ -18,12 +18,13 @@ export function RuleEditor({initial,save,cancel,remove}:{initial:Rule,save:(r:Ru
     <div className="row"><button className="primary" disabled={!r.days||!(r.end>r.start)}>Apply</button><button type="button" onClick={cancel}>Cancel</button>{remove&&<button type="button" onClick={remove}>Delete</button>}</div>
   </form>
 }
-export function Settings({plan:p,change,edit}:{plan:Plan,change:(v:Partial<Plan>)=>void,edit:(index:number,r:Rule)=>void}){
-  return <>
+export function Settings({plan:p,change,edit,breaks}:{breaks:boolean,plan:Plan,change:(v:Partial<Plan>)=>void,edit:(index:number,r:Rule)=>void}){
+  if(breaks)return <>
     <h3>Breaks & availability</h3>
     {p.rules.map((r,i)=><button className="rule" key={i} onClick={()=>edit(i,r)}>{r.name} · {days.filter((_,j)=>r.days.includes(codes[j])).join(' ')}<br/>{time(r.start)} – {time(r.end)}</button>)}
     <button onClick={()=>edit(-1,freshRule)}>+ Add time rule</button>
-    <h3>Preferences</h3>
+  </>
+  return <>
     <label>Rank by<select value={p.preset} onChange={e=>change({preset:e.target.value})}>{['Balanced','Early Bird','Night Owl','Compact','Fewer Campus Days'].map(s=><option key={s}>{s}</option>)}</select></label>
     <label>Elective preferences<select value={p.strength} onChange={e=>change({strength:e.target.value})}>
       {['Schedule first','Balanced','Electives first'].map(v=><option key={v}>{v}</option>)}

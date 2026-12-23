@@ -1,4 +1,4 @@
-import {useState,useEffect,useRef} from 'react'
+import {type CSSProperties,useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
@@ -9,8 +9,21 @@ import {RuleEditor,Settings} from './Rules'
 import {Badge,Subjects,PreferencePicker,Swap} from './Subjects'
 import {loadDraft,saveDraft,draftKey,changedOfferings,archiveKey,archives} from './draft'
 
+import {Icon,Tool} from './Icons'
+import {Pager,Results} from './Results'
+import './workspace.css'
+import {paletteVars} from './palette'
+
+const defaultLayout={left:294,right:278,density:'spacious'}
+function readLayout():typeof defaultLayout{
+  try{return {...defaultLayout,...JSON.parse(localStorage.getItem('schednu:layout')||'{}')}}catch{return defaultLayout}
+}
 function App(){
-  const [dark,setDark]=useState(()=>matchMedia('(prefers-color-scheme: dark)').matches)
+  const [dark,setDark]=useState(()=>{
+    try{const value=localStorage.getItem('schednu:theme');if(value)return value==='dark'}catch{}
+    return matchMedia('(prefers-color-scheme: dark)').matches
+  })
+  useEffect(()=>{try{localStorage.setItem('schednu:theme',dark?'dark':'light')}catch{}},[dark])
   const [source,setSource]=useState<Source>()
   const [error,setError]=useState('')
   async function load(demo?:boolean){
@@ -18,35 +31,64 @@ function App(){
     try{setSource(await request<Source>({demo}))}catch(e){setError(String(e))}
   }
   useEffect(()=>{void load()},[])
-  return <div className={dark?'app dark':'app'}>
-    <header><div className="wrap row">
-      <strong className="text-2xl tracking-tight">Sched<span>NU</span></strong>
-      <small>{source?.demo?'Demo':'Local planner'}</small>
-      <button className="ml-auto" onClick={()=>setDark(!dark)}>{dark?'Light':'Dark'} mode</button>
-    </div></header>
-    <main className="wrap">
+  return <div className={dark?'app dark':'app'} style={paletteVars(dark) as CSSProperties}>
+    <main>
       {source&&error&&<p role="alert" className="alert">{error}</p>}
-      {source?<Planner key={String(source.demo)} {...source} swap={()=>load(!source.demo)} reload={()=>load(false)}/>:
+      {source?<Planner dark={dark} theme={()=>setDark(!dark)} key={String(source.demo)} {...source} swap={()=>load(!source.demo)} reload={()=>load(false)}/>:
         error?<article className="p-5"><p role="alert">{error}</p><button onClick={()=>load(true)}>Try demo</button></article>:<p>Reading local offerings…</p>}
-      <footer>Independent student project · Drafts stay in this browser · Verify sections before enrollment</footer>
     </main>
   </div>
 }
 
-function Planner({catalog,demo,local,revision,swap,reload}:Source & {swap:()=>void,reload:()=>Promise<void>}){
+function Planner({catalog,demo,local,revision,swap,reload,dark,theme}:Source & {dark:boolean,theme:()=>void,swap:()=>void,reload:()=>Promise<void>}){
   const available=Object.keys(catalog)
+  const [refresh,setRefresh]=useState('')
+  const [leftTab,setLeftTab]=useState('Subjects')
+  const [palette,setPalette]=useState(false)
+  const [menu,setMenu]=useState('')
+  const [focus,setFocus]=useState(false)
+  const [left,hideLeft]=useState(false)
+  const [right,hideRight]=useState(()=>matchMedia('(max-width:1050px)').matches)
+  const [mobile,go]=useState('calendar')
+  const [layout,layoutSet]=useState(readLayout)
+  const openPalette=()=>{setLeftTab('Subjects');setPalette(true);setMenu('');setFocus(false);hideLeft(false);go('subjects')}
+  function resize(side:'left'|'right',size:number){
+    const width=Math.round(Math.max(side==='left'?248:224,Math.min(innerWidth*.32,size)))
+    layoutSet(prev=>({...prev,[side]:width}))
+  }
+  function handle(side:'left'|'right'){
+    const sign=side==='left'?1:-1
+    const hidden=side==='left'?left:right
+    const hide=side==='left'?hideLeft:hideRight
+    return <div className={'grip '+side} role="separator" aria-label={'Resize '+side+' panel'} aria-orientation="vertical" tabIndex={0}
+      onPointerDown={e=>{if(!hidden&&e.target===e.currentTarget)e.currentTarget.setPointerCapture(e.pointerId)}}
+      onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))resize(side,side==='left'?e.clientX-20:innerWidth-e.clientX-20)}}
+      onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();resize(side,layout[side]+(e.key==='ArrowRight'?10:-10)*sign)}}}>
+      <Tool name={(side==='left')!==hidden?'left':'right'} label={(hidden?'Show ':'Hide ')+side+' panel'} onClick={()=>hide(!hidden)}/>
+    </div>
+  }
+  useEffect(()=>{try{localStorage.setItem('schednu:layout',JSON.stringify(layout))}catch{}},[layout])
+  useEffect(()=>{if(!refresh)return;const t=setTimeout(()=>setRefresh(''),3500);return ()=>clearTimeout(t)},[refresh])
   const [initial]=useState(()=>loadDraft(demo))
   const [copies,setCopies]=useState(()=>archives(demo))
   const [plan,setPlan]=useState<Plan>(()=>initial?.plan??({...defaults,entries:available.filter(c=>catalog[c][0].sample).map((c,i)=>entry(c,i))}))
   const [saved,status]=useState('')
-  const [refresh,setRefresh]=useState('')
+
   const [prelim,tab]=useState(false)
   const [revisionNotice,notice]=useState(()=>changedOfferings(initial?.before,plan,catalog))
   const [message,warn]=useState('')
   const history=useRef<{past:Plan[],future:Plan[]}>({past:[],future:[]})
   const [active,setActive]=useState('')
+  const selectedCard=useRef<HTMLDivElement>(null)
+  const revealCard=()=>selectedCard.current?.scrollIntoView?.({block:'nearest'})
   const [swapping,swapMode]=useState(false)
-  const select=(code:string)=>{setActive(code);swapMode(false)}
+  const select=(code:string)=>{
+    setActive(code);swapMode(false)
+    if(code){
+      hideRight(false);setFocus(false);go('results')
+      if(code===active)requestAnimationFrame(revealCard)
+    }
+  }
   const [editing,editRule]=useState<{i:number,r:Rule}|null>(null)
   const [live,setLive]=useState(initial?.live??true)
   const previous=useRef(catalog)
@@ -63,9 +105,9 @@ function Planner({catalog,demo,local,revision,swap,reload}:Source & {swap:()=>vo
     window.addEventListener('pagehide',save)
     return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',save)}
   },[plan,live,catalog,demo])
-  function reset(clear:boolean,copy=false,restore=-1){
+  function reset(clear:boolean,copy=false,restore=-1,duplicate=false){
     if(!confirm(clear?'Clear all saved drafts and previous plans in this browser? Your CSV is unchanged.':
-      restore>=0?'Switch drafts and keep the current one under Previous plans?':
+      duplicate?'Create a separate copy of this plan?':restore>=0?'Switch drafts and keep the current one under Previous plans?':
       copy?'Copy elective pools to a new plan and keep the original under Previous plans?':'Start a blank plan and keep the current draft under Previous plans?'))return
     if(clear){
       try{
@@ -79,15 +121,15 @@ function Planner({catalog,demo,local,revision,swap,reload}:Source & {swap:()=>vo
     }else{
       const remaining=copies.filter((_,i)=>i!==restore)
       if(plan.entries.length||requiredCount(plan)||plan.rules.length){
-        remaining.unshift({plan,live,name:new Date().toLocaleString()+' · '+requiredCount(plan)+' subjects'})
+        remaining.unshift({plan,live,name:(plan.name||'My semester')+' · '+new Date().toLocaleString()+' · '+requiredCount(plan)+' subjects'})
       }
       try{localStorage.setItem(archiveKey(demo),JSON.stringify(remaining));setCopies(remaining)}
       catch{warn('Could not preserve the current draft. No changes made.');return}
     }
     history.current={past:[],future:[]}
-    const next=copy?{...defaults,slots:plan.slots,entries:plan.entries.filter(e=>e.kind!=='required')
+    const next=duplicate?{...plan,name:(plan.name||'My semester')+' copy'}:copy?{...defaults,slots:plan.slots,entries:plan.entries.filter(e=>e.kind!=='required')
       .map(e=>({...entry(e.code,e.color,e.kind),preference:e.preference}))}:copies[restore]?.plan??{...defaults}
-    setData(undefined);setPlan(next);notice('');warn('');setLive(copies[restore]?.live??true)
+    setData(undefined);setPlan(next);notice('');warn('');setLive(duplicate?live:copies[restore]?.live??true);select('');setLeftTab('Subjects')
   }
   const [idx,show]=useState(0)
   const [data,setData]=useState<ResponseData>()
@@ -110,9 +152,11 @@ function Planner({catalog,demo,local,revision,swap,reload}:Source & {swap:()=>vo
   }
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
-      if(e.key==='Escape'){select('');editRule(null)}
+      if(e.key==='Escape'&&!document.querySelector('dialog')){select('');setFocus(false)}
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog')){e.preventDefault();openPalette();return}
       if(document.querySelector('dialog')||(e.target as HTMLElement).matches('input,select,textarea'))return
       const k=e.key.toLowerCase()
+      if(k==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){select('');setFocus(v=>!v)}
       if((e.ctrlKey||e.metaKey)&&['z','y'].includes(k)){e.preventDefault();travel(k==='y'||e.shiftKey)}
     }
     window.addEventListener('keydown',key)
@@ -135,6 +179,8 @@ function Planner({catalog,demo,local,revision,swap,reload}:Source & {swap:()=>vo
   const update=(c:string,patch:Partial<Entry>)=>change({entries:plan.entries.map(e=>e.code===c?{...e,...patch}:e)})
   const page=prelim?data?.preliminary:data?.full
   const result=page?.results[idx]
+  const selectedSection=result?.picks[active]
+  useEffect(()=>{revealCard()},[active,selectedSection])
   function assign(slot:string,code:string){
     if(!data||!page||!result)return
     const assignments={...result.assignments}
@@ -158,42 +204,81 @@ function Planner({catalog,demo,local,revision,swap,reload}:Source & {swap:()=>vo
   const pinnedAtLimit=activePool&&plan.entries.filter(e=>e.kind===activePool&&(e.pin||e.must)).length>=target(plan,activePool)
   const stale=plan.entries.filter(e=>(e.kind==='required'||plan.slots[e.kind].length)&&e.pin&&!catalog[e.code]?.some(s=>s.section===e.pin))
   const teachers=Array.from(new Set(plan.entries.flatMap(e=>catalog[e.code]||[]).flatMap(s=>s.meetings.map(m=>m.instructor)).filter((s):s is string=>!!s)))
-  return <>
-    <div className="toolbar heading">
-      <div><p className="eyebrow">{demo?'Fictional data':'offerings.csv'} · {available.length} subjects</p><h1>Schedule planner</h1></div>
-      <div className="row">
-        <span role="status">{saved}</span>
-        {local&&<button onClick={()=>{saveDraft(demo,plan,live,catalog);swap()}}>{demo?'Use local CSV':'Try demo'}</button>}
-        {(!demo||!local)&&<button onClick={()=>{saveDraft(demo,plan,live,catalog);void reload()}}>Reload CSV</button>}
-        <button onClick={()=>reset(false)}>New plan</button>
-        <button disabled={!history.current.past.length} onClick={()=>travel(false)}>Undo</button>
-        <button disabled={!history.current.future.length} onClick={()=>travel(true)}>Redo</button>
-        <label><input type="checkbox" checked={live} onChange={()=>setLive(!live)}/> Live generation</label>
-        <button className="primary" disabled={busy||!requiredCount(plan)} onClick={()=>run({plan,extended:false})}>{busy?'Searching…':'Generate'}</button>
+  const pick=(i:number)=>{show(i);if(matchMedia('(max-width: 800px)').matches)go('calendar')}
+  const count=page?.results.length??0
+  const runNow=()=>{run({plan,extended:false});go('calendar')}
+  const openMenu=(key:string)=>setMenu(menu===key?'':key)
+  const tryDemo=()=>{saveDraft(demo,plan,live,catalog);swap()}
+  const planName=plan.name||(demo?'Sample semester':'My semester')
+  return <div className={'workspace '+layout.density+(focus?' focus':'')+(left?' noLeft':'')+(right?' noRight':'')} data-view={mobile}
+    style={{'--left':layout.left+'px','--right':layout.right+'px'} as CSSProperties}>
+    <header>
+      <div className="brand"><span className="logo"><Icon name="calendar" size={30}/></span>Sched<span>NU</span></div>
+      <button className="planTitle" aria-label={'My plans · '+planName} onClick={()=>openMenu('plans')} aria-expanded={menu==='plans'}><span>{planName}</span><Icon name="down" size={16}/></button>
+      <div className="tools">
+        <Tool name="undo" label="Undo" disabled={!history.current.past.length} onClick={()=>travel(false)}/>
+        <Tool name="redo" label="Redo" disabled={!history.current.future.length} onClick={()=>travel(true)}/>
+        {(!demo||!local)&&<Tool name="reload" label="Reload CSV" onClick={()=>{saveDraft(demo,plan,live,catalog);void reload()}}/>}
+        <Tool name={dark?'sun':'moon'} label={dark?'Light mode':'Dark mode'} onClick={theme}/>
+        <Tool name="settings" label="Appearance and settings" onClick={()=>openMenu('settings')}/>
+        <Tool name="help" label="Help and shortcuts" onClick={()=>openMenu('help')}/>
       </div>
-    </div>
-    {refresh&&<p>{refresh}</p>}
+    </header>
+    {menu&&<dialog className="workspaceMenu" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>setMenu('')} onClick={e=>{if(e.target===e.currentTarget)setMenu('')}}>
+      <div className="stack">
+      <div className="toolbar"><h2>{menu==='plans'?'My plans':menu==='settings'?'Settings':'Planner shortcuts'}</h2><Tool name="close" label="Close" onClick={()=>setMenu('')}/></div>
+      {menu==='plans'?<>
+        <form className="row" onSubmit={e=>{e.preventDefault();const name=String(new FormData(e.currentTarget).get('name')).trim();if(name)change({name});setMenu('')}}>
+          <input aria-label="Plan name" defaultValue={planName} name="name" maxLength={38} required/><button>Rename</button>
+        </form>
+        <button onClick={()=>{reset(false);setMenu('')}}>New plan</button>
+        <button onClick={()=>{reset(false,false,-1,true);setMenu('')}}>Duplicate plan</button>
+        {pools.some(k=>plan.slots[k].length>0)&&<button onClick={()=>{reset(false,true);setMenu('')}}>New plan with these pools</button>}
+        {local&&<button onClick={tryDemo}>{demo?'Use local CSV':'Try demo'}</button>}
+        {copies.length>0&&<><h3>Previous plans</h3>{copies.map((c,i)=><button key={i} onClick={()=>{reset(false,false,i);setMenu('')}}>{c.name}</button>)}</>}
+      </>:menu==='settings'?<>
+        <label>Workspace density<select value={layout.density} onChange={e=>layoutSet({...layout,density:e.target.value})}>
+          <option value="spacious">Spacious</option><option value="comfortable">Comfortable</option><option value="compact">Compact</option>
+        </select></label>
+        <button onClick={()=>{layoutSet(defaultLayout);hideLeft(false);hideRight(false);setFocus(false)}}>Reset layout</button>
+        <button onClick={theme}>Use {dark?'light':'dark'} mode</button>
+        <button onClick={()=>{reset(true);setMenu('')}}>Clear saved drafts</button>
+      </>:<>
+        <p>Ctrl + K · Add subjects</p><p>Ctrl + Z · Undo</p><p>Ctrl + Y or Ctrl + Shift + Z · Redo</p>
+        <p>F · Toggle focus mode</p><p>Arrow keys · Browse focused results</p>
+        <p>Select a class to inspect sections. Drag across an empty day to add a break. Hover over a schedule to preview it before selecting.</p>
+        <p>Independent student project. Check eligibility and meeting times before enrollment. Drafts stay in this browser.</p>
+      </>}
+      </div>
+    </dialog>}
+    {refresh&&<div className="toast" role="status">{refresh}</div>}
+    <section>
+      <aside className="controlPanel">
+        <nav className="tabbar">{['Subjects','Breaks','Preferences'].map(t=><button key={t} aria-pressed={leftTab===t} onClick={()=>setLeftTab(t)}>{t}{t==='Breaks'&&plan.rules.length>0?' '+plan.rules.length:''}</button>)}</nav>
+        <div className="panelScroll stack" key={leftTab}>
+          {leftTab==='Subjects'?<>
+            <button className="addSubject" onClick={openPalette}><Icon name="plus"/> Add subject <kbd>Ctrl K</kbd></button>
+            <Subjects palette={palette} close={()=>setPalette(false)} plan={plan} catalog={catalog} result={result} change={change} select={select} assign={assign}/>
+          </>:<Settings breaks={leftTab==='Breaks'} plan={plan} change={change} edit={edit}/>}
+          {leftTab==='Preferences'&&!!teachers.length&&<details><summary>Instructor preferences</summary><div className="stack">
+            {teachers.map(t=><label key={t}>{t}<select value={plan.excluded.includes(t)?'Exclude':plan.preferred.includes(t)?'Prefer':'Neutral'} onChange={e=>{
+              const remove=(list:string[])=>list.filter(x=>x!==t)
+              change({preferred:remove(plan.preferred).concat(e.target.value==='Prefer'?[t]:[]),excluded:remove(plan.excluded).concat(e.target.value==='Exclude'?[t]:[])})
+            }}><option>Neutral</option><option>Prefer</option><option>Exclude</option></select></label>)}
+          </div></details>}
+        </div>
+        <div className="generate stack">
+          <label className="toolbar">Live generation<input type="checkbox" role="switch" checked={live} onChange={()=>setLive(!live)}/></label>
+          <button className="primary" disabled={busy||!requiredCount(plan)} onClick={runNow}><Icon name="play"/>{busy?'Generating…':data&&live?'Regenerate':'Generate schedules'}</button>
+        </div>
+      </aside>
+      {handle('left')}
+      <div className="center stack">
+        <div className="notices stack">
     {revisionNotice&&<p className="alert">{revisionNotice}</p>}
     {message&&<p className="alert" role="alert">{message}</p>}
     {stale.map(e=><p key={e.code} className="alert">{e.code} · Pinned {e.pin} is unavailable. <button onClick={()=>update(e.code,{pin:''})}>Unpin</button></p>)}
-    {plan.experimental&&<div className="alert">Experimental mode · {plan.gap} minute reset. Short gaps can make a schedule ineligible. <button onClick={()=>change({gap:60,experimental:false})}>Restore standard rules</button></div>}
-    <section>
-      <aside className="stack">
-        <Subjects plan={plan} catalog={catalog} result={result} change={change} select={select} assign={assign}/>
-        <Settings plan={plan} change={change} edit={edit}/>
-        {!!teachers.length&&<details><summary>Instructor preferences</summary><div className="stack">
-          {teachers.map(t=><label key={t}>{t}<select value={plan.excluded.includes(t)?'Exclude':plan.preferred.includes(t)?'Prefer':'Neutral'} onChange={e=>{
-            const remove=(list:string[])=>list.filter(x=>x!==t)
-            change({preferred:remove(plan.preferred).concat(e.target.value==='Prefer'?[t]:[]),excluded:remove(plan.excluded).concat(e.target.value==='Exclude'?[t]:[])})
-          }}><option>Neutral</option><option>Prefer</option><option>Exclude</option></select></label>)}
-        </div></details>}
-        {pools.some(k=>plan.slots[k].length>0)&&<button onClick={()=>reset(false,true)}>New plan with these pools</button>}
-        {copies.length>0&&<details><summary>Previous plans · {copies.length}</summary>
-          {copies.map((c,i)=><button className="summary" key={i} onClick={()=>reset(false,false,i)}>{c.name}</button>)}
-        </details>}
-        <button onClick={()=>reset(true)}>Clear saved drafts</button>
-      </aside>
-      <div className="stack center">
+    {plan.experimental&&<div className="alert">Experimental mode · {plan.gap} minute reset. <button onClick={()=>change({gap:60,experimental:false})}>Restore standard rules</button></div>}
         {error&&<div role="alert" className="alert">{error}</div>}
         {data&&!data.complete&&<div className="alert">Search paused. More schedules may exist. <button onClick={()=>run({plan,extended:true})}>Search for 12 seconds</button></div>}
         {!!result?.warnings.length&&<div role="alert" className="danger"><h2>NOT ENROLLABLE</h2>Violates the 60-minute class rule.{result.warnings.map(w=><div key={w}>{w}</div>)}<button onClick={()=>change({gap:60,experimental:false})}>Restore compatible settings</button></div>}
@@ -202,45 +287,30 @@ function Planner({catalog,demo,local,revision,swap,reload}:Source & {swap:()=>vo
         {result&&pools.map(k=>plan.slots[k].length>0&&plan.extra[k]>0&&result.selected[k].length<target(plan,k)?<p key={k}>Optional {k} electives filled · {Math.max(0,result.selected[k].length-plan.slots[k].length)}/{plan.extra[k]}</p>:null)}
         {!!tba.length&&<div className="alert">Time unverified · {tba.map(s=>s.code+' '+s.section).join(', ')}. Conflicts may exist.</div>}
         {sections.some(s=>!s.slots)&&<div className="alert">Full sections · {sections.filter(s=>!s.slots).map(s=>s.code).join(', ')}</div>}
-        {result?<Calendar plan={plan} result={result} sections={sections} select={select} edit={edit}/>:
-          <article className="empty" aria-live="polite">
+        </div>
+        <div className="canvas">
+          <Calendar dark={dark} title={planName} number={idx+1} active={active} focus={focus} expand={()=>{select('');setFocus(!focus)}} plan={plan} result={result} sections={sections} select={select} edit={edit}/>
+          {!result&&<div className="empty" aria-live="polite">
             <h2>{busy?'Checking section combinations…':!requiredCount(plan)?'Add your first subject':data?data.complete?'No schedule fits these settings':'No match yet':error?'Check your settings':'Ready to generate'}</h2>
-            {!requiredCount(plan)&&<p>Enter a subject code on the left or try the demo. Choose a subject to see its sections.</p>}
+            {!requiredCount(plan)&&<><p>Start with a subject code or explore a sample week.</p><button className="primary" onClick={openPalette}>+ Add first subject</button> {local&&!demo&&<button onClick={tryDemo}>Try demo</button>}</>}
+            {!live&&!!requiredCount(plan)&&!busy&&!data&&<button className="primary" onClick={runNow}>Generate schedules</button>}
             {data&&<><p>Constraints encountered during search</p>{data.reasons.map(r=><div key={r}>{r}</div>)}
               {data.suggestions.map(i=><div key={i}>A schedule fits without {plan.rules[i].name} ({time(plan.rules[i].start)} – {time(plan.rules[i].end)}). <button onClick={()=>edit(i,plan.rules[i])}>Review rule</button></div>)}
               {!plan.partial&&<button onClick={()=>change({partial:true})}>Try partial schedules</button>}</>}
-          </article>}
-        {!!asyncs.length&&<p>Asynchronous · {asyncs.map(s=>s.code).join(', ')}</p>}
-        {sections.some(s=>s.bracketed)&&<p>Bracketed units are included at face value. Verify credit with the university.</p>}
-        {sections.length>0&&<article className="p-4"><h2>Selected sections</h2>{sections.map(s=><button className="summary" key={s.code} onClick={()=>select(s.code)}>
+          </div>}
+          {focus&&!!count&&<Pager idx={idx} count={count} choose={pick}/>}
+        </div>
+        {sections.length>0&&<details className="summaryList"><summary>Selected sections · {sections.length}</summary>{sections.map(s=><button className="summary" key={s.code} onClick={()=>select(s.code)}>
           <span>{s.code} · {s.section}　{s.title}　{s.units} units</span>
           <Badge kind={plan.entries.find(e=>e.code===s.code)!.kind}/>
-        </button>)}</article>}
+        </button>)}</details>}
+        {!!asyncs.length&&<p>Asynchronous · {asyncs.map(s=>s.code).join(', ')}</p>}
+        {sections.some(s=>s.bracketed)&&<p>Bracketed units are included at face value. Verify credit with the university.</p>}
+
       </div>
-      <aside className="stack results">
-        <h2>Schedules</h2>
-        {data&&<div className="tabs">{[false,true].map(v=><button key={String(v)} aria-pressed={prelim===v} disabled={!(v?data.preliminary:data.full).count} onClick={()=>{tab(v);show(0)}}>{v?'Preliminary':'Complete'} ({(v?data.preliminary:data.full).count})</button>)}</div>}
-        <p aria-live="polite">{data&&page?page.distinct+' combinations · '+(data.complete?'Search complete':'Best so far'):'Waiting for results'}</p>
-        {page&&page.count>page.distinct&&<p>Counts include assignment variants. Reassign any selected elective under Sections & extras.</p>}
-        {page?.results.map((r,i)=><button key={i} className="rank" aria-pressed={i===idx} onClick={()=>show(i)}>
-          <strong>#{i+1} · {r.metrics.days} days</strong><br/>{hours(r.metrics.idle)} idle · {r.metrics.units} units
-          {pools.map(k=>plan.slots[k].length?<div key={k} className="rankGroup"><strong>{names[k]}s</strong>
-            {plan.slots[k].map(c=><div key={c}>{c} → {r.assignments[c]||'Pending'}</div>)}
-            {r.selected[k].filter(c=>!fulfills(r,c)).map(c=><div key={c}>Extra · {c}</div>)}
-          </div>:null)}
-          {r.preliminary&&<div>Preliminary</div>}
-          {!!r.warnings.length&&<div>⚠ NOT ENROLLABLE</div>}
-        </button>)}
-        {page&&page.count>plan.limit&&plan.limit<100&&<button onClick={()=>{
-          const next={...plan,limit:plan.limit+10}
-          setPlan(next);run({plan:next,extended:trigger.extended})
-        }}>Show more</button>}
-      </aside>
-    </section>
-    {(current||editing)&&<dialog ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={()=>{select('');editRule(null)}}>
-      {editing?<><h2>Time rule</h2><RuleEditor initial={editing.r} cancel={()=>editRule(null)} remove={editing.i<0?undefined:()=>{change({rules:plan.rules.filter((_,j)=>j!==editing.i)});editRule(null)}} save={r=>{
-        const rules=plan.rules.slice();rules[editing.i<0?rules.length:editing.i]=r;change({rules});editRule(null)
-      }}/></>:current&&<div className="stack">
+      {handle('right')}
+      <aside className="results">
+        {current?<div className="stack drawer">
         <div className="toolbar"><h2>{active} · {catalog[active]?.[0]?.title||'No offerings'}</h2><button onClick={()=>select('')}>Done</button></div>
         <div><Badge kind={current.kind}/> {assignment&&'Fulfills '+assignment}</div>
         {activePool?<><PreferencePicker item={current} update={patch=>update(active,patch)}/>
@@ -253,9 +323,11 @@ function Planner({catalog,demo,local,revision,swap,reload}:Source & {swap:()=>vo
             }}/>)}
           {pinnedAtLimit&&!current.pin&&!current.must&&<p className="alert">All requested slots are pinned. Release a pin or add an extra slot first.</p>}
         </>:<label><input type="checkbox" checked={current.must} onChange={()=>update(active,{must:!current.must})}/> Must include in partial plans</label>}
-        <div className="row">{Array.from({length:6},(_,i)=><button key={i} className={'swatch c'+i} aria-label={'Subject color '+(i+1)} aria-pressed={i===current.color} onClick={()=>update(active,{color:i})}/>)}</div>
-        {catalog[active]?.map(s=><div className="sectionCard" key={s.section}>
-          <strong>{s.section} · {s.slots} open {result?.picks[active]===s.section?'· Current':''}</strong>
+        <div className="row">{Array.from({length:10},(_,i)=><button key={i} className={'swatch c'+i} aria-label={'Subject color '+(i+1)} aria-pressed={i===current.color} onClick={()=>update(active,{color:i})}/>)}</div>
+        {catalog[active]?.map(s=><div className="sectionCard" key={s.section}
+          ref={selectedSection===s.section?selectedCard:null} aria-current={selectedSection===s.section}>
+          {selectedSection===s.section&&<span className={'currentSection c'+current.color}><Icon name="check" size={14}/> Current section</span>}
+          <strong>{s.section} · {s.slots} open</strong>
           {!s.meetings.length&&<p>Asynchronous</p>}
           {s.meetings.map((m,i)=><p key={i}>{m.day?days[codes.indexOf(m.day)]:''} {m.start===null?'Time TBA':time(m.start)+' – '+time(m.end!)} · {m.room||'Room TBA'} · {m.instructor||'Instructor TBA'}</p>)}
           <div className="row">
@@ -263,8 +335,21 @@ function Planner({catalog,demo,local,revision,swap,reload}:Source & {swap:()=>vo
             <button onClick={()=>update(active,{pin:current.pin===s.section?'':current.pin,omit:toggle(current.omit,s.section)})}>{current.omit.includes(s.section)?'Restore':'Exclude'}</button>
           </div>
         </div>)}
-      </div>}
-    </dialog>}
-  </>
+      </div>:<>
+          <h2>Schedules</h2>
+          <Results plan={plan} catalog={catalog} data={data} idx={idx} prelim={prelim} busy={busy} choose={pick}
+            switchTab={v=>{tab(v);show(0)}} more={()=>{
+              const next={...plan,limit:plan.limit+10}
+              setPlan(next);run({plan:next,extended:trigger.extended})
+            }}/>
+        </>}
+      </aside>
+    </section>
+    <nav className="mobileNav">{['subjects','calendar','results'].map(v=><button key={v} aria-pressed={mobile===v} onClick={()=>{setFocus(false);select('');go(v)}}>{v}</button>)}</nav>
+    <footer><span className="online"/> Offline ready <span>{demo?'Demo':'Local CSV'} · {available.length} subjects</span><span role="status">{saved}</span><button onClick={()=>openMenu('help')}>Keyboard shortcuts</button></footer>
+    {editing&&<dialog ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={()=>editRule(null)}><h2>Time rule</h2><RuleEditor initial={editing.r} cancel={()=>editRule(null)} remove={editing.i<0?undefined:()=>{change({rules:plan.rules.filter((_,j)=>j!==editing.i)});editRule(null)}} save={r=>{
+        const rules=plan.rules.slice();rules[editing.i<0?rules.length:editing.i]=r;change({rules});editRule(null)
+      }}/></dialog>}
+  </div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

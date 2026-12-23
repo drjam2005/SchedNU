@@ -14,7 +14,7 @@ button:not(.block,.swatch):is(.primary,[aria-pressed=true]){background:var(--ink
 input:not([type=checkbox]),select{display:block;width:100%;min-width:0}
 .row select,.pair label{flex:1}
 select{margin-top:3px}
-header button:not(.block,.swatch){color:white;background:transparent;border-color:#687ca0}
+
 label{font-weight:520}
 summary{cursor:pointer;font-weight:640;padding:5px 0}
 h3{font-weight:700;border-top:1px solid var(--line);padding-top:16px;margin-top:6px}
@@ -42,51 +42,14 @@ dialog::backdrop{background:#09183488}
 .typeBadge.elective{background:#d2f3ec;color:#105846}
 .dark .typeBadge{background:#274678;color:#dbeaff}
 .dark .typeBadge.elective{background:#114f49;color:#adffeb}
-header{background:#102548;color:white;padding:16px 0}
-header span{color:#ffcc56}
-small{color:#ffdc8b;background:#ffffff10;border-radius:6px;padding:4px 9px}
 button,label,input{cursor:pointer}
 button:hover{filter:brightness(.94)}
 button:focus-visible{outline:3px solid #da9200}
-main{padding:32px 0}
+
 h1{font-size:clamp(26px,4vw,36px);font-weight:730;letter-spacing:-.045em}
 h2{font-size:17px;font-weight:680}
 p,footer,label{color:var(--muted)}
 .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:750}
-section{display:grid;grid-template-columns:246px minmax(0,1fr) 186px;align-items:start;gap:14px;margin:22px 0}
-article,aside{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.week{font-size:12px;border-top:1px solid var(--line)}
-.week b{text-align:center;padding:14px}
-.hour{height:60px;text-align:center;color:var(--muted)}
-.day{position:relative;cursor:crosshair;user-select:none;border-left:1px solid var(--line);background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 30px,color-mix(in srgb,var(--line) 46%,transparent) 30px 31px,transparent 31px 60px)}
-.block{position:absolute;left:3px;width:calc(100% - 6px);border-radius:8px;text-align:left;padding:3px 6px;font-size:11px;line-height:1.35;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.block div{overflow:hidden;text-overflow:ellipsis}
-.block strong{font-size:13px}
-.week{--line:#c4cede}
-.dark .week{--line:#475b7a}
-.block[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor,0 0 0 2px var(--ink)}
-.block:focus-visible{outline-offset:2px;z-index:1}
-.c0{background:#2055bd;color:#ffffff}
-.c1{background:#ff934a;color:#351400}
-.c2{background:#007264;color:#ffffff}
-.c3{background:#7139be;color:#ffffff}
-.c4{background:#bd2256;color:#ffffff}
-.c5{background:#ffd238;color:#302000}
-.dark .c0{background:#78afff;color:#071d42}
-.dark .c1{background:#ff985c;color:#351400}
-.dark .c2{background:#40d4b3;color:#003329}
-.dark .c3{background:#bc9aff;color:#2b0957}
-.dark .c4{background:#ff82af;color:#490623}
-.dark .c5{background:#ffdb50;color:#302000}
-aside{padding:18px}
-.subject{display:flex;gap:8px;text-align:left;align-items:center;flex:1;min-width:0;font-size:12px;overflow-wrap:anywhere}
-.subject:hover{background:var(--bg)}
-.subject[aria-pressed=true]{background:var(--ink);color:var(--panel)}
-i{height:34px;width:10px;border-radius:6px;box-shadow:0 0 0 1px var(--panel)}
-.detail{border-top:1px solid var(--line);margin-top:16px;padding-top:16px;font-size:13px}
-footer{text-align:center;font-size:12px}
-@media(max-width:1130px){section{grid-template-columns:240px minmax(0,1fr)}.results{grid-column:2;grid-row:1;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;align-items:center}.center{grid-column:2;grid-row:2}aside:first-child{grid-row:1/3}}
-@media(max-width:780px){section{display:flex;flex-direction:column;align-items:stretch}.wrap{width:94%}main{padding:20px 0}.heading{gap:15px}.results{order:1}.center{order:2}}
 .typeBadge.general{background:#e9dfff;color:#53288c}
 .dark .typeBadge.general{background:#513878;color:#f5eaff}
 .pool{border-top:1px solid var(--line);padding-top:6px;font-size:13px}
@@ -107,5 +70,5 @@ dialog.manage{width:min(650px,96%)}
 .tabs{display:flex;flex-direction:column;gap:4px;font-size:12px}
 .rankGroup{font-size:11px;margin-top:8px;overflow-wrap:anywhere}
 .badgeLine{font-weight:660;font-size:10px}
-@media(min-width:1131px){section{grid-template-columns:265px minmax(0,1fr) 212px}}
+
 @media(max-width:480px){.candidate{grid-template-columns:1fr auto}.candidate>div{grid-column:1/-1}}

@@ -1,0 +1,225 @@
+/* Workspace geometry */
+.app{--ink:#142342;--muted:#53647d;--blue:#194edb;--primary:#174ee1;--tint:#e6edfa;--bg:#e4e9f0;--panel:#f1f4f8;--line:#d4dce7;--shadow:0 2px 5px #1d345307,0 6px 18px #1d345304;min-height:100dvh;font-variant-numeric:tabular-nums}
+.app.dark{--ink:#f1f5ff;--muted:#b6c4d9;--blue:#97baff;--primary:#305ed9;--tint:#243758;--bg:#10141d;--line:#344055;--panel:#191f2c}
+.workspace{--pad:18px;--space:14px;--button:42px;display:flex;flex-direction:column;height:100dvh;min-height:0;overflow:hidden}
+.workspace.comfortable{--pad:14px;--space:11px;--button:37px}
+.workspace.compact{--pad:10px;--space:8px;--button:32px;font-size:13px}
+.workspace *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.workspace svg{display:inline-block;flex:none;vertical-align:middle}
+.workspace button{transition:background-color .18s,border-color .18s,box-shadow .18s,opacity .18s}
+.workspace button:hover:not(:disabled,.block,.swatch){filter:none;border-color:var(--blue);color:var(--blue)}
+.workspace .primary:not(.block,.swatch){background:var(--primary);border-color:transparent;color:white;font-weight:650}
+.workspace .primary:hover:not(:disabled,.block,.swatch){color:white;filter:brightness(1.1)}
+.workspace button:disabled{cursor:default}
+.workspace button:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.workspace button.tool,.workspace header button,.workspace footer button,.workspace button.weekends{display:inline-flex;gap:6px;align-items:center;justify-content:center;padding:7px;border:0;background:transparent;color:inherit;border-radius:8px}
+.workspace .tool:hover:not(:disabled,.block,.swatch),.workspace header button:hover:not(:disabled){background:var(--tint)}
+.workspace header,.workspace footer{display:flex;align-items:center;background:var(--panel);color:var(--ink);padding:0 22px;flex:none}
+.workspace header{height:62px;border-bottom:1px solid var(--line);gap:18px;box-shadow:var(--shadow)}
+.brand{font-size:25px;font-weight:820;letter-spacing:-1.15px;display:flex;align-items:center;line-height:1.25;padding-right:20px;border-right:1px solid var(--line)}
+.brand span:last-child{color:var(--blue)}
+.logo{position:relative;margin-right:9px}
+.logo:after{content:'';position:absolute;right:6px;bottom:6px;background:#f4b942;width:7px;height:7px;border-radius:2px}
+.workspace header button.planTitle{font-weight:640;max-width:34vw;overflow:hidden;white-space:nowrap}
+.planTitle span{overflow:hidden;text-overflow:ellipsis}
+.summaryList{font-size:12px;max-height:24%;overflow:auto}
+.summaryList summary{font-size:12px;padding:0 4px;color:var(--muted);font-weight:550}
+.workspace.focus .summaryList{display:none}
+.tools{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tools button:nth-last-child(3){margin-left:10px}
+.workspace footer{font-size:12px;height:31px;color:var(--muted);border-top:1px solid var(--line);gap:12px}
+.workspace footer span:not(.online){border-left:1px solid var(--line);padding-left:14px}
+.online{height:8px;width:8px;background:#15aa68;border-radius:50%}
+.workspace footer button{margin-left:auto}
+.workspace section{display:grid;flex:1;min-height:0;grid-template-columns:var(--left) 16px minmax(0,1fr) 16px var(--right);padding:16px}
+.workspace.noLeft{--left:0px!important}
+.workspace.noRight{--right:0px!important}
+.noLeft .controlPanel,.noRight .results{visibility:hidden}
+.grip{cursor:col-resize;display:flex;align-items:center;justify-content:center;position:relative;touch-action:none}
+.grip button.tool{position:absolute;z-index:3;border:1px solid var(--line);background:var(--panel);width:20px;height:34px;opacity:.55;box-shadow:var(--shadow)}
+.grip:hover button,.grip:focus-within button,.noLeft .left button,.noRight .right button{opacity:1}
+.workspace.focus section{grid-template-columns:minmax(0,1fr);padding:8px}
+.workspace.focus aside,.workspace.focus .grip,.workspace.focus .mobileNav{display:none}
+.workspace.focus .center{display:flex}
+.workspace aside,.calendar,.empty,dialog{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+aside,.calendar,.resultBody{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.panelScroll,.drawer,.ranklist,.weekScroll,.resultBody,.notices{overflow:auto;overscroll-behavior:contain;min-height:0}
+.panelScroll,.drawer{flex:1;padding:var(--pad);gap:var(--space)}
+.workspace h2{font-size:clamp(19px,1.65vw,25px);letter-spacing:-.04em;font-weight:760}
+.workspace h3{border:0;font-size:15px;padding:0}
+.tabbar{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 10px;flex:none}
+.workspace .tabbar button:not(.block,.swatch){flex:auto;color:var(--muted);background:transparent;border:0;border-radius:0;padding:14px 2px;font-size:13px}
+.workspace .tabbar button[aria-pressed=true]:not(.block,.swatch){color:var(--blue);box-shadow:inset 0 -3px var(--blue);font-weight:680}
+.workspace .addSubject:not(.block,.swatch){border-color:var(--blue);color:var(--blue);display:flex;align-items:center;gap:6px;min-height:var(--button);font-weight:650}
+.workspace .addSubject:hover{background:var(--tint)}
+kbd{margin-left:auto;font:500 11px 'Inter Variable';background:var(--bg);border:1px solid var(--line);color:var(--muted);border-radius:5px;padding:2px 5px}
+.panelScroll summary{font-size:14px}
+.panelScroll summary span{float:right;color:var(--muted)}
+.subjectline{margin-top:9px;border:1px solid var(--line);border-radius:12px;gap:0;padding-right:4px}
+.subjectline:hover{border-color:var(--blue);box-shadow:var(--shadow)}
+.workspace button.subject{display:flex;flex:1;min-width:0;align-items:stretch;gap:10px;text-align:left;border:0;padding:calc(var(--pad)*.67) 6px calc(var(--pad)*.67) 10px;overflow-wrap:anywhere}
+.subject i{border-radius:5px;width:7px;flex:none}
+.subject strong{font-size:15px}
+.subject p,.pool p{font-size:12px}
+.subject span{font-size:11px;color:var(--muted)}
+.subjectline .tool{opacity:.65}
+.pool{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pool .stack{gap:8px}
+.pool .toolbar button:not(.block,.swatch){border:0;padding:3px}
+.pool .toolbar button:first-of-type{color:var(--blue)}
+.progress{border-radius:8px;height:6px;background:var(--line);margin:6px 0;overflow:hidden}
+.progress div{transition:width .25s;height:100%;background:#11ac69}
+.pool button svg:last-child{float:right;margin-top:3px}
+.generate{padding:var(--pad);border-top:1px solid var(--line);background:var(--panel);box-shadow:0 -4px 14px #182d5406}
+.generate label{font-size:13px;color:var(--ink)}
+.generate input{appearance:none;background:var(--muted);height:22px;width:39px;border-radius:20px;padding:3px;transition:background .2s}
+.generate input:checked{background:var(--primary)}
+.generate input:before{content:'';display:block;background:white;width:16px;height:16px;border-radius:50%;transition:transform .18s}
+.generate input:checked:before{transform:translateX(17px)}
+.generate button{height:var(--button)}
+.generate svg{margin-right:6px}
+.workspace .palette{width:min(570px,95%);color:var(--ink);padding:20px}
+.palette .toolbar p{font-size:12px;flex:1;overflow-wrap:anywhere}
+.workspace .palette .searchbar{display:flex;align-items:center;margin:14px 0;gap:8px}
+.choices{max-height:45vh;overflow:auto;margin-bottom:12px}
+.workspace .choices button:not(.block,.swatch){width:100%;display:grid;gap:10px;grid-template-columns:22% 1fr auto;text-align:left;border:none;align-items:center;font-size:13px}
+.choices span:last-child{font-size:11px;color:var(--muted)}
+.workspace .choices button.highlight:not(.block,.swatch){background:var(--tint)}
+.workspaceMenu .row input{flex:1;min-width:80px}
+.workspaceMenu,.manage,.palette,.drawer{overflow-wrap:anywhere}
+dialog::backdrop{backdrop-filter:blur(3px)}
+.drawer h2{font-size:17px}
+.drawer .sectionCard{font-size:13px}
+.drawer .sectionCard[aria-current=true]{background:var(--tint);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);scroll-margin-block:10px}
+.currentSection{display:flex;align-items:center;gap:5px;width:fit-content;margin-bottom:8px;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:680}
+.drawer .sectionCard p{font-size:12px}
+.drawer .swatch{width:23px;height:23px}
+.toast,main>p.alert{position:fixed;z-index:10;top:65px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 18px;border-radius:10px}
+/* Weekly grid */
+.center{min-height:0;gap:8px}
+.notices{flex:0 1 auto;max-height:35%;gap:6px;font-size:13px}
+.notices:empty,.mobileNav{display:none}
+.notices .danger{order:-1}
+.canvas{position:relative;flex:1;min-height:0}
+.calendar{height:100%}
+.calendar .toolbar{padding:var(--pad) var(--pad) 4px}
+.calTools{gap:2px;font-size:12px}
+.calTools label{display:flex;align-items:center}
+.calTools select{border:0;padding:4px;margin:0;font-size:12px}
+.workspace button.weekends[aria-pressed=true]:not(.block,.swatch){color:var(--blue);background:var(--tint)}
+.calendar .stats{font-size:13px;gap:15px;padding:0 var(--pad) var(--pad)}
+.calendar .stats span{background:none;padding:0;color:var(--muted)}
+.weekScroll{flex:1;padding:0 8px 8px}
+.week{grid-template-rows:40px minmax(0,1fr);border:1px solid var(--line);border-radius:10px;isolation:isolate}
+.week>b,.week>div:first-child{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line);text-align:center;padding:9px 0}
+.hour{text-align:center;font-size:11px;color:var(--muted);padding-top:3px}
+.day{position:relative;cursor:crosshair;user-select:none;border-left:1px solid var(--line);background-image:linear-gradient(transparent calc(50% - 1px),color-mix(in srgb,var(--line) 55%,transparent) 50%,transparent 50%,transparent calc(100% - 1px),var(--line) calc(100% - 1px))}
+.workspace button.block{position:absolute;left:3px;width:calc(100% - 6px);border-radius:9px;padding:2px 7px;text-align:left;line-height:1.42;overflow:hidden;white-space:nowrap;font-size:11px;min-height:15px;transition:opacity .2s,top .22s,height .22s,box-shadow .18s;container-type:size}
+.block strong,.block div{display:block;overflow:hidden;text-overflow:ellipsis}
+.block strong{font-size:13px;font-weight:720}
+.block svg{margin-right:3px}
+.block:hover,.block[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink),0 4px 10px #071c4733;z-index:1}
+.mutedBlock{opacity:.38}
+.block.rest{background:var(--bg);border:1px dashed var(--muted);color:var(--muted);text-align:center}
+@container (height < 87px){.block div:nth-child(5){display:none}}
+@container (height < 72px){.block div:nth-child(4){display:none}}
+@container (height < 55px){.block div:nth-child(3){display:none}}
+@container (height < 40px){.block div{display:none}.block strong{font-size:11px}}
+@container (width > 125px) and (height > 95px){.block strong{font-size:16px}.block div{font-size:12px;margin-top:2px}}
+.canvas:has(.empty) .weekScroll{opacity:.46}
+.empty{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:min(420px,90%);max-height:76%;overflow:auto;line-height:1.55;padding:26px 18px;box-shadow:0 12px 40px #102a5320}
+.empty button{margin-top:10px}
+.canvas>.pager{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:var(--panel);box-shadow:var(--shadow);border-radius:12px;border:1px solid var(--line)}
+.c0{background:var(--fill0);color:var(--text0)}
+.c1{background:var(--fill1);color:var(--text1)}
+.c2{background:var(--fill2);color:var(--text2)}
+.c3{background:var(--fill3);color:var(--text3)}
+.c4{background:var(--fill4);color:var(--text4)}
+.c5{background:var(--fill5);color:var(--text5)}
+.c6{background:var(--fill6);color:var(--text6)}
+.c7{background:var(--fill7);color:var(--text7)}
+.c8{background:var(--fill8);color:var(--text8)}
+.c9{background:var(--fill9);color:var(--text9)}
+/* One preview, compact alternatives */
+.results{padding:var(--pad) 0 0}
+.results>h2{padding:0 var(--pad)}
+.resultBody{flex:1;overflow-y:auto}
+.resultBody>*{flex-shrink:0}
+.pager{display:flex;justify-content:space-between;align-items:center;padding:7px 12px}
+.pager input:not([type=checkbox]){display:inline-block;width:44px;text-align:center;padding:2px;appearance:textfield}
+.pager input::-webkit-inner-spin-button{appearance:none}
+.feature{background:var(--tint);border-radius:13px;margin:0 var(--pad);padding:12px}
+.feature strong{font-size:17px}
+.best,.viewing{font-size:11px;font-weight:640;border-radius:20px;background:#fff1c5;color:#724401;padding:3px 8px}
+.viewing{color:var(--blue);background:var(--panel)}
+.mini{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:10px 0 6px}
+.mini>span{flex:1;text-align:center;font-weight:630;font-size:10px;padding-top:4px}
+.miniDay{height:clamp(65px,12vh,130px);display:block;position:relative;border:1px solid var(--line);border-bottom:0;border-right:0;margin-top:4px;background:repeating-linear-gradient(transparent 0 calc(25% - 1px),var(--line) 25%)}
+.miniDay span{position:absolute;left:5%;width:90%;min-height:2px;border-radius:3px;border:1px solid var(--panel)}
+.miniStats,.hoverHint,.resultCount,.waiting{text-align:center;font-size:12px;padding:4px}
+.resultBody h3,.assignments{margin:var(--space) var(--pad) 4px}
+.assignments{font-size:12px}
+.ranklist{flex:1 0 100px;padding:0 var(--pad)}
+.workspace .ranklist .rank{display:flex;align-items:center;width:100%;padding:12px 5px;gap:8px;text-align:left;font-size:12px;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.rank strong{min-width:27px}
+.rank svg,.rank b{margin-left:auto}
+.workspace .ranklist button.rank[aria-pressed=true]{color:var(--blue);background:var(--tint);border-radius:7px}
+.invalid,.rank b{color:#b51336}
+.dark .invalid,.dark .rank b{color:#ffa4ae}
+.hoverHint,.resultCount{font-size:11px}
+.resultCount{padding-bottom:12px}
+.waiting{padding:30px var(--pad);font-size:14px}
+@media(max-width:1260px){.workspace{--pad:12px;--space:10px}.workspace section{grid-template-columns:min(var(--left),24vw) 14px minmax(0,1fr) 14px min(var(--right),22vw);padding:10px}.workspace .tabbar button:not(.block,.swatch){font-size:12px}.calTools .weekends span{display:none}}
+@media(max-width:1050px){
+  .workspace section{grid-template-columns:245px 12px minmax(0,1fr);position:relative}
+  .workspace.noLeft section{grid-template-columns:0 12px minmax(0,1fr)}
+  .results{position:absolute;right:10px;top:10px;bottom:10px;width:280px;z-index:5;box-shadow:0 5px 32px #15295b26!important}
+  .grip.right{position:absolute;z-index:6;right:290px;top:50%}
+  .noRight .right{right:15px}
+  .grip.right button.tool{opacity:1}
+}
+@media(max-width:800px){
+  .workspace header{padding:0 9px;gap:7px;height:53px}
+  .brand{font-size:19px;padding-right:6px}
+  .brand svg{width:23px}.logo{margin-right:4px}.logo:after{width:5px;height:5px;right:5px;bottom:8px}
+  .tools{gap:0}.tools button:nth-last-child(3){margin:0}
+  .workspace header button.planTitle{font-size:12px;max-width:26vw}
+  .workspace .grip,.workspace footer{display:none}
+  .workspace section,.workspace.noLeft section{display:flex;flex-direction:column;padding:8px}
+  .workspace .controlPanel,.workspace .center,.workspace .results{display:none;position:static;width:100%;visibility:visible;flex:1}
+  .workspace[data-view=calendar] .center,.workspace[data-view=subjects] .controlPanel,.workspace[data-view=results] .results,.workspace.focus .center{display:flex}
+  .workspace.focus .results,.workspace.focus .controlPanel{display:none}
+  .mobileNav{display:flex;background:var(--panel);gap:5px;padding:6px 10px max(8px,env(safe-area-inset-bottom))}
+  .mobileNav button{flex:1;text-transform:capitalize}
+  .hoverHint{display:none}
+  .calTools label svg{display:none}
+  .calendar .stats{font-size:11px;gap:9px}
+}
+@media(max-width:530px){
+  .tools button:nth-child(-n+2){display:none}
+  .tools .tool{padding:5px}
+  .workspace header button.planTitle{font-size:11px;width:auto;max-width:22vw;padding:2px;gap:1px}
+  .calendar .toolbar{gap:3px}
+  .workspace .calendar h2{font-size:16px}
+  .panelScroll input,.palette input{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){dialog[open],.subjectline,.feature{animation:arrive .18s ease-out}@keyframes arrive{from{opacity:.3;transform:translateY(4px)}}}
+@media(prefers-reduced-motion:reduce){.workspace *{transition:none!important;animation:none!important}}
+.previewTimes{display:grid;grid-template-columns:1fr 1fr;margin:10px 0 4px;text-align:center;color:var(--muted);font-size:11px}
+.previewTimes span+span{border-left:1px solid var(--line)}
+.previewTimes b{display:block;font-size:14px;color:var(--ink)}
+.workspace .calTools button.exportButton{white-space:nowrap;padding:6px 8px}
+dialog.exportDialog{width:min(1060px,96%);max-height:94dvh}
+.exportDialog .toolbar{padding:0 0 16px}
+.exportGrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px}
+.pngPreview{background:var(--bg);padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;gap:10px;font-size:12px;min-width:0}
+.pngPreview canvas{max-width:100%;max-height:64dvh;object-fit:contain;border-radius:6px;box-shadow:var(--shadow)}
+.exportFields{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:13px}
+.exportGrid .primary{height:44px}
+@media(max-width:1200px){.exportButton span{display:none}}
+@media(max-width:740px){
+  .exportGrid{grid-template-columns:minmax(0,1fr)}
+  .pngPreview canvas{max-height:35dvh}
+  .workspace .calTools button.exportButton{border:0;padding:4px}
+  .workspace .calTools button.tool,.workspace .calTools button.weekends{padding:4px}
+}
