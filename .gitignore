@@ -1,0 +1,14 @@
+*.swp
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.db*
+*.sqlite*
+*.csv
+*.schednu
+.env*
+profiles/
+private/
+playwright-report/
+test-results/

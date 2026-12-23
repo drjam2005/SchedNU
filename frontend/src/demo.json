@@ -1,0 +1,164 @@
+[
+  {
+    "code": "CS 221",
+    "title": "Data Structures",
+    "units": 3,
+    "instructor": "M. Cruz",
+    "slots": 8,
+    "id": "CS 221-A",
+    "selected": true,
+    "status": "scheduled",
+    "meetings": [
+      {
+        "days": "MW",
+        "start": 480,
+        "end": 570,
+        "room": "CC-201",
+        "kind": "Lecture"
+      },
+      {
+        "days": "M",
+        "start": 780,
+        "end": 900,
+        "room": "Lab-2",
+        "kind": "Lab"
+      }
+    ]
+  },
+  {
+    "code": "GE 103",
+    "title": "Art Appreciation",
+    "units": 3,
+    "instructor": "L. Tan",
+    "slots": 4,
+    "id": "GE 103-A",
+    "selected": true,
+    "status": "scheduled",
+    "meetings": [
+      {
+        "days": "TR",
+        "start": 540,
+        "end": 630,
+        "room": "AH-104",
+        "kind": "Lecture"
+      }
+    ]
+  },
+  {
+    "code": "CS 224",
+    "title": "Computer Systems",
+    "units": 3,
+    "instructor": "J. Santos",
+    "slots": 11,
+    "id": "CS 224-A",
+    "selected": true,
+    "status": "scheduled",
+    "meetings": [
+      {
+        "days": "MW",
+        "start": 570,
+        "end": 660,
+        "room": "CC-305",
+        "kind": "Lecture"
+      }
+    ]
+  },
+  {
+    "code": "MA 210",
+    "title": "Discrete Math",
+    "units": 3,
+    "instructor": "A. Lee",
+    "slots": 6,
+    "id": "MA 210-A",
+    "selected": true,
+    "status": "scheduled",
+    "meetings": [
+      {
+        "days": "TR",
+        "start": 780,
+        "end": 870,
+        "room": "AH-202",
+        "kind": "Lecture"
+      }
+    ]
+  },
+  {
+    "code": "PE 104",
+    "title": "Team Sports",
+    "units": 2,
+    "instructor": "E. Lim",
+    "slots": 14,
+    "id": "PE 104-A",
+    "selected": true,
+    "status": "scheduled",
+    "meetings": [
+      {
+        "days": "F",
+        "start": 540,
+        "end": 660,
+        "room": "Gym",
+        "kind": "Practice"
+      }
+    ]
+  },
+  {
+    "code": "GE 105",
+    "title": "Ethics",
+    "units": 3,
+    "instructor": "R. Ong",
+    "slots": 9,
+    "id": "GE 105-A",
+    "selected": true,
+    "status": "scheduled",
+    "meetings": [
+      {
+        "days": "WF",
+        "start": 810,
+        "end": 900,
+        "room": "AH-103",
+        "kind": "Lecture"
+      }
+    ]
+  },
+  {
+    "code": "CS 221",
+    "title": "Data Structures",
+    "units": 3,
+    "instructor": "K. Go",
+    "slots": 0,
+    "id": "CS 221-B",
+    "selected": false,
+    "status": "scheduled",
+    "meetings": [
+      {
+        "days": "TR",
+        "start": 540,
+        "end": 630,
+        "room": "CC-203",
+        "kind": "Lecture"
+      }
+    ]
+  },
+  {
+    "code": "GE 107",
+    "title": "Society and Culture",
+    "units": 3,
+    "instructor": "D. Yu",
+    "slots": 3,
+    "id": "GE 107-A",
+    "selected": false,
+    "status": "async",
+    "meetings": []
+  },
+  {
+    "code": "GE 109",
+    "title": "Creative Writing",
+    "units": 3,
+    "instructor": "P. Reyes",
+    "slots": 7,
+    "id": "GE 109-A",
+    "selected": false,
+    "status": "TBA",
+    "meetings": []
+  }
+]
