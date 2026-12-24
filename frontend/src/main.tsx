@@ -34,6 +34,17 @@ function DatasetStatus({label,updatedAt,sessionOnly,kind}:Pick<Source,'label'|'u
 }
 
 import {ProgramStart,ProgramSelect,programCatalog,planCatalog,savedProgram,rememberProgram} from './Programs'
+import {recordVisit} from './visits'
+
+const counterCode=import.meta.env.VITE_GOATCOUNTER_CODE||'drjam'
+const visits=import.meta.env.PROD&&counterCode!=='off'&&location.hostname==='drjam2005.github.io'&&location.pathname.startsWith('/SchedNU/')
+  ?recordVisit(counterCode):undefined
+
+function VisitCount(){
+  const [count,setCount]=useState<string>()
+  useEffect(()=>{void visits?.then(setCount)},[])
+  return count?<span title="Estimated visits via GoatCounter">{count} visits</span>:null
+}
 
 function App(){
   const [program,setProgram]=useState(savedProgram)
@@ -413,7 +424,7 @@ function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dar
       </aside>
     </section>
     <nav className="mobileNav">{['subjects','calendar','results'].map(v=><button key={v} aria-pressed={mobile===v} onClick={()=>{setFocus(false);select('');go(v)}}>{v}</button>)}</nav>
-    <footer><span className="online"/> On-device planning <span>{label} · {available.length} subjects</span><span role="status">{saved}</span><button onClick={()=>showTour('help')}>Keyboard shortcuts</button></footer>
+    <footer><span className="online"/> On-device planning <span>{label} · {available.length} subjects</span><VisitCount/><span role="status">{saved}</span><button onClick={()=>showTour('help')}>Keyboard shortcuts</button></footer>
     {editing&&<dialog ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={()=>editRule(null)}><h2>Time rule</h2><RuleEditor initial={editing.r} cancel={()=>editRule(null)} remove={editing.i<0?undefined:()=>{change({rules:plan.rules.filter((_,j)=>j!==editing.i)});editRule(null)}} save={r=>{
         const rules=plan.rules.slice();rules[editing.i<0?rules.length:editing.i]=r;change({rules});editRule(null)
       }}/></dialog>}

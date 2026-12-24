@@ -26,6 +26,8 @@ jobs:
         run: npm install --package-lock=false --include=optional --no-audit --no-fund
       - name: Test browser engine and build static app
         working-directory: frontend
+        env:
+          VITE_GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
         run: |
           npm test
           export OFFERINGS_UPDATED_AT="$(git log -1 --format=%cI -- ../offerings.csv)"

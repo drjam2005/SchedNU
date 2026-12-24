@@ -4,6 +4,25 @@ import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createServer} from 'vite'
 
+test('optional visit count only sends the static path and handles private counters',async t=>{
+  const server=await createServer({server:{middlewareMode:true,hmr:false},logLevel:'error'})
+  t.after(()=>server.close())
+  const {recordVisit}=await server.ssrLoadModule('/src/visits.ts')
+  const calls=[]
+  const send=async(url,options)=>{
+    calls.push([url,options])
+    return {ok:true,json:async()=>({count:'1,234'})}
+  }
+  await recordVisit('',send)
+  await recordVisit('bad/path',send)
+  assert.equal(calls.length,0)
+  assert.equal(await recordVisit('example',send),'1,234')
+  assert.deepEqual(calls.map(c=>c[0]),['https://example.goatcounter.com/count?p=%2F','https://example.goatcounter.com/counter/%2F.json'])
+  assert.ok(calls.every(([,o])=>o.credentials==='omit'&&o.referrerPolicy==='no-referrer'))
+  assert.equal(await recordVisit('example',async()=>({ok:false})),undefined)
+  assert.equal(await recordVisit('example',async()=>{throw Error('Offline')}),undefined)
+})
+
 test('results mount just one timetable and leave alternative rows compact',async t=>{
   const server=await createServer({server:{middlewareMode:true,hmr:false},logLevel:'error'})
   t.after(()=>server.close())

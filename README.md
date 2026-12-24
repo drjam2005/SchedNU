@@ -60,6 +60,8 @@ Priority candidates are tried before substitutes. Preferred is a softer ranking 
 Demo and CSV drafts are separate in browser storage for the current host and port. New plan keeps the previous draft under Previous plans. Clear saved drafts removes both sets. Personal CSV imports stay in IndexedDB on this browser when available. Return to the default offerings to remove the override. The service worker caches the published app and shared data for offline use.
 
 ## GitHub Pages
+The published site at drjam2005.github.io/SchedNU/ counts visits through drjam.goatcounter.com. Enable public visitor counts in GoatCounter to show the footer total. To disable tracking, set the Actions repository variable `GOATCOUNTER_CODE` to `off` and redeploy. To switch accounts, set it to the new site code. The browser requests a tracking pixel for the fixed path / without cookies or referrer. GoatCounter receives normal network metadata including IP and browser information. No plans or CSV content are sent.
+
 Select GitHub Actions as the Pages source. Push to main or run SchedNU Pages manually. Actions tests and builds the frontend and deploys only `frontend/dist`. Use `npm.cmd run preview` after building to test locally.
 
 The root `offerings.csv` is the shared dataset. The repository and deployed site include instructor names. Review the export before publishing. To update the site, replace this file and push it to main. Actions uses the last commit that changed the CSV for the update time. Local builds use the file modification time. Personal imports remain on the device.
