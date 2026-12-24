@@ -37,6 +37,8 @@ Subject tips appear once per tab session and can be disabled in Settings. **Help
 For optional browser checks, start the Vite development server at `http://127.0.0.1:5173/` and run `python frontend/tests/guide_browser.py` from the repository root with Playwright and Chromium installed. The checks intercept the CSV request with synthetic offerings.
 
 ## Plan a week
+Choose your degree program on first use or select **I’ll choose my own subjects** to see all sections. For required subjects, the picker and scheduler include sections starting with your program code and open sections beginning with N. Electives always use the full catalog. Confirm elective eligibility with your department. Change the saved browser preference in Subjects or Settings. A change preserves your existing plan and flags required subjects outside the filter.
+
 1. Start with the bundled semester offerings or import a personal CSV to override them in your browser. See [download instructions](docs/MYADNU_INTEGRATION.md).
 2. Press Ctrl+K or choose Add subject. Search by title or code, or paste codes separated by commas or new lines. Add regular codes as Required. Choose Course elective or General elective and save the number required for that category. Editing a count replaces the previous total. Use Manage options for each group to search or paste approved codes. An unannounced elective yields a preliminary schedule. Missing regular classes require explicit opt-in.
 3. Click a subject or meeting to see times, instructors, colors and section controls. Add time rules from the sidebar or drag across a day. Use Ctrl+Z and Ctrl+Y or Ctrl+Shift+Z outside text fields.

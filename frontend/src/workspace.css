@@ -236,3 +236,17 @@ input[hidden]{display:none!important}
   .tools{gap:1px}
 }
 @media(max-width:650px){.workspace header button.importCsv{display:none}.workspace header .tools button:nth-child(3){display:none}}
+.programStart{display:grid;min-height:100dvh;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 12%,var(--tint),transparent 72%)}
+.programStart>.stack{width:min(100%,465px);background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:clamp(20px,5vw,36px);gap:14px}
+.programStart .brand{font-size:18px;display:flex;gap:8px;align-items:center;color:var(--blue)}
+.programStart h1{font-size:clamp(24px,4vw,29px);letter-spacing:-.045em;line-height:1.16;font-weight:750}
+.programStart p,.programStart small,.programHint{color:var(--muted)}
+.programStart small{text-align:center}
+.programStart .programSelect{margin:6px 0}
+.programStart select,.programStart button{min-height:46px;cursor:pointer}
+.programStart button.primary:not(.block,.swatch){background:var(--primary);color:white}
+.programSelect{display:block;min-width:0;font-size:13px;font-weight:600}
+.programSelect select{font-size:14px;font-weight:450;text-overflow:ellipsis}
+.programHint{font-size:13px;margin-top:10px}
+@media(max-width:550px){.programStart{grid-template-columns:minmax(0,1fr)}.programStart select{font-size:16px}}
+

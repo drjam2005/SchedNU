@@ -5,7 +5,7 @@ import {flag} from './lessons'
 import {names,entry,electiveSlots,normalize,placeholder,pinError,pools,requiredCount,target,
   type Plan,type Pool,type Kind,type Entry,type Catalog,type Result} from './model'
 
-type Props={intro?:boolean,palette:boolean,close:()=>void,plan:Plan,catalog:Catalog,change:(patch:Partial<Plan>)=>void,select:(code:string)=>void,result?:Result,assign:(slot:string,code:string)=>void}
+type Props={program?:string,requiredCatalog?:Catalog,intro?:boolean,palette:boolean,close:()=>void,plan:Plan,catalog:Catalog,change:(patch:Partial<Plan>)=>void,select:(code:string)=>void,result?:Result,assign:(slot:string,code:string)=>void}
 
 export function Badge({kind}:{kind:Kind}){
   return <span className={'typeBadge '+(kind==='required'?'':kind==='course'?'elective':'general')}>{names[kind]}</span>
@@ -110,7 +110,7 @@ export function ElectiveCount({plan,kind,save,explain=false,practice}:{
   </form>
 }
 
-export function Palette({catalog,plan,change,close,suggest,intro,manage}:Pick<Props,'catalog'|'plan'|'change'|'close'|'intro'>&{suggest?:string,manage?:(k:Pool)=>void}){
+export function Palette({catalog,program,fullCatalog=catalog,plan,change,close,suggest,intro,manage}:Pick<Props,'catalog'|'plan'|'change'|'close'|'intro'>&{program?:string,fullCatalog?:Catalog,suggest?:string,manage?:(k:Pool)=>void}){
   const [input,type]=useState('')
   const [kind,choose]=useState<Kind>('required')
   const [pos,point]=useState(0)
@@ -127,12 +127,14 @@ export function Palette({catalog,plan,change,close,suggest,intro,manage}:Pick<Pr
   }
   const bulk=/[,;\n]/.test(input)
   const code=normalize(input)
-  const matches=kind==='required'&&!bulk?Object.keys(catalog).filter(c=>c.includes(code)||catalog[c][0].title.toUpperCase().includes(input.trim().toUpperCase())).sort((a,b)=>Number(b===code)-Number(a===code)).slice(0,40):[]
+  const unavailable=!!program&&!bulk&&!!code&&!catalog[code]&&!!fullCatalog[code]
+  const matches=kind==='required'&&!unavailable&&!bulk?Object.keys(catalog).filter(c=>c.includes(code)||catalog[c][0].title.toUpperCase().includes(input.trim().toUpperCase())).sort((a,b)=>Number(b===code)-Number(a===code)).slice(0,40):[]
   function add(items:string[]){
     const slots={...plan.slots}
     let entries=plan.entries.slice()
-    const added:string[]=[]
+    const added:string[]=[],blocked:string[]=[]
     for(const c of new Set(items.map(normalize).filter(Boolean))){
+      if(program&&!catalog[c]){blocked.push(c);continue}
       const existing=entries.find(e=>e.code===c)
       const slot=placeholder({...plan,slots},c)
       if(existing?.kind==='required')continue
@@ -142,9 +144,10 @@ export function Palette({catalog,plan,change,close,suggest,intro,manage}:Pick<Pr
       entries.push({...entry(c,entries.length),color:existing?.color??entries.length%10})
       added.push(c)
     }
-    if(!added.length){notify('No new codes to add.');return}
+    const skipped=blocked.length?'No '+program+' or open section for '+blocked.join(', ')+'.':''
+    if(!added.length){notify(skipped||'No new codes to add.');return}
     if(requiredCount({...plan,entries,slots})>40){notify('Choose up to 40 requirements.');return}
-    change({slots,entries});markAdded(kind);notify('Added '+added.join(', '));type('');point(0)
+    change({slots,entries});markAdded(kind);notify(['Added '+added.join(', '),skipped].filter(Boolean).join('. '));type('');point(0)
   }
   const content=<>
     <div className="toolbar"><h2>Add subjects</h2><Tool name="close" label="Close subject search" onClick={close}/></div>
@@ -165,6 +168,7 @@ export function Palette({catalog,plan,change,close,suggest,intro,manage}:Pick<Pr
       <div className="toolbar"><p role="status">{note}</p><button onClick={close}>Done</button></div>
     </>:<>
     {suggest&&<button onClick={()=>{choose("required");type(suggest);point(0)}}>Use suggested subject · {suggest}</button>}
+    {program&&<p className="programHint">Required · {program} and open (N) sections</p>}
     <div className="searchbar"><Icon name="search"/><input autoFocus aria-label="Subject search" placeholder="Search code or title, or paste several codes" value={input}
       onChange={e=>{type(e.target.value);point(0);notify('')}} onPaste={e=>{
         const text=e.clipboardData.getData('text')
@@ -179,7 +183,8 @@ export function Palette({catalog,plan,change,close,suggest,intro,manage}:Pick<Pr
     <div className="choices">{matches.map((c,i)=><button key={c} id={'match-'+i} className={i===pos?'highlight':''} onClick={()=>add([c])}>
       <strong>{c}</strong><span>{catalog[c][0].title}</span><span>{plan.entries.some(e=>e.code===c&&e.kind==='required')?'Added':catalog[c][0].units+' units'}</span>
     </button>)}</div>
-    {!matches.length&&code&&<button className="primary" onClick={()=>add(input.split(/[,;]+/))}>{bulk?'Add codes':'Add '+code}</button>}
+    {program&&!matches.length&&code&&!bulk&&<p className="alert">No matching {program} or open section. Choose All programs in Subjects to search everything.</p>}
+    {!matches.length&&code&&(!program||bulk)&&<button className="primary" onClick={()=>add(input.split(/[,;]+/))}>{bulk?'Add codes':'Add '+code}</button>}
     <div className="toolbar"><p role="status">{note||'↑ ↓ Navigate · Enter to add · Separate codes with commas'}</p><button onClick={close}>Done</button></div>
     </>}
   </>
@@ -187,17 +192,17 @@ export function Palette({catalog,plan,change,close,suggest,intro,manage}:Pick<Pr
 }
 
 export function Subjects(props:Props){
-  const {plan,catalog,change,select,result,assign}=props
+  const {plan,catalog,change,select,result,assign,requiredCatalog=catalog}=props
   const [manage,open]=useState<Pool>()
   const required=plan.entries.filter(e=>e.kind==='required')
   return <>
-    {props.palette&&<Palette {...props} manage={k=>{props.close();open(k)}}/>}
+    {props.palette&&<Palette {...props} catalog={requiredCatalog} fullCatalog={catalog} manage={k=>{props.close();open(k)}}/>}
     <details open><summary>Required <span>{required.length}</span></summary>
     {!required.length&&<p>Add your regular classes or elective requirements to start planning.</p>}
       {required.map(e=><div className="row subjectline" key={e.code}>
         <button className="subject" onClick={()=>select(e.code)}><i className={'c'+e.color}/><div><strong>{e.code}</strong>
         <p>{catalog[e.code]?.[0]?.title||'No offerings found'}</p>
-        <span>{catalog[e.code]&&catalog[e.code][0].units+' units · '+catalog[e.code].length+' sections'} {e.pin?'· Pinned '+e.pin:result?.picks[e.code]?'· '+result.picks[e.code]:''}{e.must?' · Must include':''}</span></div></button>
+        <span>{requiredCatalog[e.code]?requiredCatalog[e.code][0].units+' units · '+requiredCatalog[e.code].length+' sections':catalog[e.code]?'Outside program':''} {e.pin?'· Pinned '+e.pin:result?.picks[e.code]?'· '+result.picks[e.code]:''}{e.must?' · Must include':''}</span></div></button>
         <Tool name="close" label={'Remove '+e.code} onClick={()=>change({entries:plan.entries.filter(x=>x!==e)})}/>
       </div>)}
     </details>

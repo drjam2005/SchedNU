@@ -3,7 +3,9 @@ from playwright.sync_api import sync_playwright
 
 URL = "http://127.0.0.1:5173/"
 FIXTURE = ("SUBJECT CODE,SUBJECT,UNITS,SECTION,DAY - TIME,ROOM,INSTRUCTOR,OPEN SLOTS\n"
-           "TEST101,Sample,3,A,MON 9:00AM - 10:00AM,R1,---,10\nTEST102,Option,3,A,TUE 9:00AM - 10:00AM,R2,---,10")
+           "TEST101,Sample,3,ZC11Am,MON 9:00AM - 10:00AM,R1,---,10\nTEST102,Option,3,ZT11Am,TUE 9:00AM - 10:00AM,R2,---,10\n"
+           "TEST101,Sample,3,ZT11Am,WED 9:00AM - 10:00AM,R3,---,10\n"
+           "TEST103,Open,3,N2Am,FRI 1:00PM - 2:00PM,R4,---,10")
 
 
 def check(browser, scenario, width=1160):
@@ -13,10 +15,49 @@ def check(browser, scenario, width=1160):
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.route("**/__local-offerings", lambda r: r.fulfill(status=200, body=FIXTURE))
     p.goto(URL)
+    if scenario!=program_filter:
+        p.get_by_text("I’ll choose my own subjects").click()
     g = p.locator("dialog.guide")
     scenario(p, g, lambda t: g.get_by_text(t, exact=False).first.click())
     p.close()
     assert not errors, errors
+
+
+def program_filter(p,g,click):
+    p.get_by_label("Degree program").select_option("ZC")
+    p.get_by_role("button",name="Continue",exact=True).click()
+    p.get_by_role("button",name="+ Add first subject").click()
+    palette=p.locator("dialog.palette")
+    assert palette.locator(".choices strong").all_text_contents()==["TEST101","TEST103"]
+    search=palette.get_by_label("Subject search",exact=True)
+    search.fill("TEST102")
+    search.press("Enter")
+    assert "No ZC or open section" in palette.inner_text()
+    search.fill("TEST101, TEST102, TEST103")
+    search.press("Enter")
+    assert "No ZC or open section for TEST102" in palette.inner_text()
+    palette.get_by_text("Course elective",exact=True).click()
+    palette.get_by_text("Save count").click()
+    palette.get_by_text("Manage options").click()
+    manage=p.locator("dialog.manage")
+    manage.get_by_label("Search offerings").fill("TEST102")
+    manage.locator(".optionList button").first.click()
+    manage.get_by_text("Apply changes").click()
+    p.wait_for_function("JSON.parse(localStorage.getItem('schednu:planner:v2:local'))?.plan.entries.length===3")
+    p.reload()
+    p.locator(".addSubject").wait_for(state="attached")
+    assert p.locator(".panelScroll select").first.input_value()=="ZC"
+    if p.viewport_size['width']>800:
+        p.locator(".calendar .block").first.wait_for()
+        blocks=p.locator(".calendar").inner_text()
+        assert "TEST101 · ZC11Am" in blocks and "TEST101 · ZT11Am" not in blocks
+        assert "TEST102 · ZT11Am" in blocks and "TEST103 · N2Am" in blocks
+        p.locator(".panelScroll select").first.select_option("PY")
+        p.get_by_text("No PY or open sections for",exact=False).wait_for()
+        p.locator(".panelScroll select").first.select_option("")
+        p.locator(".choices").wait_for(state="hidden")
+        p.locator(".addSubject").click()
+        assert "TEST102" in palette.locator(".choices").inner_text()
 
 
 def quick_tour(p, g, click):
@@ -150,6 +191,8 @@ def lessons(p, g, click):
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
+        check(browser, program_filter)
+        check(browser, program_filter, 375)
         check(browser, quick_tour)
         check(browser, quick_tour, 375)
         check(browser, main_tour)

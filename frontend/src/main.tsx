@@ -1,4 +1,4 @@
-import {type CSSProperties,useState,useEffect,useRef} from 'react'
+import {type CSSProperties,useState,useEffect,useRef,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
@@ -33,7 +33,11 @@ function DatasetStatus({label,updatedAt,sessionOnly,kind}:Pick<Source,'label'|'u
   </div>
 }
 
+import {ProgramStart,ProgramSelect,programCatalog,planCatalog,savedProgram,rememberProgram} from './Programs'
+
 function App(){
+  const [program,setProgram]=useState(savedProgram)
+  function choose(value:string){rememberProgram(value);setProgram(value)}
   const [dark,setDark]=useState(()=>{
     try{const value=localStorage.getItem('schednu:theme');if(value)return value==='dark'}catch{}
     return matchMedia('(prefers-color-scheme: dark)').matches
@@ -60,7 +64,7 @@ function App(){
         if(file)void load('default',file)
       }}/>
       {source&&error&&<p role="alert" className="alert">{error} <button onClick={()=>setError('')}>Dismiss</button></p>}
-      {source?<Planner dark={dark} theme={()=>setDark(!dark)} key={String(source.demo)} {...source} upload={upload} swap={()=>load(source.demo?'default':'demo')} reload={()=>load('shared')}/>:
+      {source&&!source.demo&&program===undefined?<ProgramStart choose={choose}/>:source?<Planner program={source.demo?'':program||''} choose={choose} dark={dark} theme={()=>setDark(!dark)} key={String(source.demo)} {...source} upload={upload} swap={()=>load(source.demo?'default':'demo')} reload={()=>load('shared')}/>:
         error?<article className="p-5"><p role="alert">{error}</p><button onClick={upload}>Import CSV</button><button onClick={()=>load('demo')}>Try demo</button></article>:<p>Reading local offerings…</p>}
     </main>
   </div>
@@ -69,8 +73,9 @@ function App(){
 import {Guide} from './Guide'
 import {flag,welcome,type Lesson} from './lessons'
 
-function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,label,updatedAt,kind,sessionOnly}:Source & {upload:()=>void,dark:boolean,theme:()=>void,swap:()=>void,reload:()=>Promise<void>}){
-  const available=Object.keys(catalog)
+function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dark,theme,upload,label,updatedAt,kind,sessionOnly}:Source & {program:string,choose:(value:string)=>void,upload:()=>void,dark:boolean,theme:()=>void,swap:()=>void,reload:()=>Promise<void>}){
+  const available=Object.keys(all)
+  const requiredCatalog=useMemo(()=>programCatalog(all,program),[all,program])
   const [refresh,setRefresh]=useState('')
   const [leftTab,setLeftTab]=useState('Subjects')
   const [palette,setPalette]=useState(false)
@@ -113,11 +118,16 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
   useEffect(()=>{if(!refresh)return;const t=setTimeout(()=>setRefresh(''),3500);return ()=>clearTimeout(t)},[refresh])
   const [initial]=useState(()=>loadDraft(demo))
   const [copies,setCopies]=useState(()=>archives(demo))
-  const [plan,setPlan]=useState<Plan>(()=>initial?.plan??({...defaults,entries:available.filter(c=>catalog[c][0].sample).map((c,i)=>entry(c,i))}))
+  const [plan,setPlan]=useState<Plan>(()=>initial?.plan??({...defaults,entries:available.filter(c=>all[c][0].sample).map((c,i)=>entry(c,i))}))
+  const catalog=useMemo(()=>planCatalog(all,requiredCatalog,plan.entries),[all,requiredCatalog,plan.entries])
+  const outside=program?plan.entries.filter(e=>e.kind==='required'&&all[e.code]&&!requiredCatalog[e.code]):[]
+  function switchProgram(value:string){
+    select('');setData(undefined);choose(value)
+  }
   const [saved,status]=useState('')
 
   const [prelim,tab]=useState(false)
-  const [revisionNotice,notice]=useState(()=>changedOfferings(initial?.before,plan,catalog))
+  const [revisionNotice,notice]=useState(()=>changedOfferings(initial?.before,plan,all))
   const [message,warn]=useState('')
   const history=useRef<{past:Plan[],future:Plan[]}>({past:[],future:[]})
   const [active,setActive]=useState('')
@@ -133,20 +143,20 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
   }
   const [editing,editRule]=useState<{i:number,r:Rule}|null>(null)
   const [live,setLive]=useState(initial?.live??true)
-  const previous=useRef(catalog)
+  const previous=useRef(all)
   useEffect(()=>{
-    if(previous.current!==catalog){
-      notice(changedOfferings(previous.current,plan,catalog))
-      previous.current=catalog
+    if(previous.current!==all){
+      notice(changedOfferings(previous.current,plan,all))
+      previous.current=all
       setRefresh('Checked '+new Date().toLocaleTimeString())
       run({plan,extended:false})
     }
     status('Saving…')
-    const save=()=>status(saveDraft(demo,plan,live,catalog)?'Draft saved':'Draft could not be saved')
+    const save=()=>status(saveDraft(demo,plan,live,all)?'Draft saved':'Draft could not be saved')
     const timer=setTimeout(save,250)
     window.addEventListener('pagehide',save)
     return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',save)}
-  },[plan,live,catalog,demo])
+  },[plan,live,all,demo])
   function reset(clear:boolean,copy=false,restore=-1,duplicate=false){
     if(!confirm(clear?'Clear all saved drafts and previous plans in this browser? Your CSV is unchanged.':
       duplicate?'Create a separate copy of this plan?':restore>=0?'Switch drafts and keep the current one under Previous plans?':
@@ -250,7 +260,7 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
   const count=page?.results.length??0
   const runNow=()=>{run({plan,extended:false});go('calendar')}
   const openMenu=(key:string)=>setMenu(menu===key?'':key)
-  const tryDemo=()=>{saveDraft(demo,plan,live,catalog);swap()}
+  const tryDemo=()=>{saveDraft(demo,plan,live,all);swap()}
   const planName=plan.name||(demo?'Sample semester':'My semester')
   return <div className={'workspace '+layout.density+(focus?' focus':'')+(left?' noLeft':'')+(right?' noRight':'')} data-view={mobile}
     style={{'--left':layout.left+'px','--right':layout.right+'px'} as CSSProperties}>
@@ -262,13 +272,13 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
         <button className="importCsv" onClick={upload}>Import CSV</button>
         <Tool name="undo" label="Undo" disabled={!history.current.past.length} onClick={()=>travel(false)}/>
         <Tool name="redo" label="Redo" disabled={!history.current.future.length} onClick={()=>travel(true)}/>
-        {(!demo||!local)&&<Tool name="reload" label={label==='Personal CSV'?'Return to default offerings':'Refresh offerings'} onClick={()=>{if(label==='Personal CSV'&&!confirm('Remove the imported CSV from this browser and return to the default dataset? Your plan will stay saved.'))return;saveDraft(demo,plan,live,catalog);void reload()}}/>}
+        {(!demo||!local)&&<Tool name="reload" label={label==='Personal CSV'?'Return to default offerings':'Refresh offerings'} onClick={()=>{if(label==='Personal CSV'&&!confirm('Remove the imported CSV from this browser and return to the default dataset? Your plan will stay saved.'))return;saveDraft(demo,plan,live,all);void reload()}}/>}
         <Tool name={dark?'sun':'moon'} label={dark?'Light mode':'Dark mode'} onClick={theme}/>
         <Tool name="settings" label="Appearance and settings" onClick={()=>openMenu('settings')}/>
         <Tool name="help" label="Help and shortcuts" onClick={()=>showTour('help')}/>
       </div>
     </header>
-    {tour&&<Guide start={tour} catalog={catalog} demo={demo} dark={dark} updatedAt={updatedAt} begin={()=>{showTour(null);setIntro(true);openPalette()}} exit={finishTour}/>}
+    {tour&&<Guide start={tour} catalog={all} demo={demo} dark={dark} updatedAt={updatedAt} begin={()=>{showTour(null);setIntro(true);openPalette()}} exit={finishTour}/>}
     {menu&&<dialog className="workspaceMenu" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>setMenu('')} onClick={e=>{if(e.target===e.currentTarget)setMenu('')}}>
       <div className="stack">
       <div className="toolbar"><h2>{menu==='plans'?'My plans':'Settings'}</h2><Tool name="close" label="Close" onClick={()=>setMenu('')}/></div>
@@ -286,6 +296,7 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
         {copies.length>0&&<><h3>Previous plans</h3>{copies.map((c,i)=><button key={i} onClick={()=>{reset(false,false,i);setMenu('')}}>{c.name}</button>)}</>}
       </>:<>
         <label><input type="checkbox" checked={!disabled} onChange={()=>{flag('disabled',!disabled);disable(!disabled);setIntro(disabled)}}/> Show subject tips on new sessions</label>
+        {!demo&&<ProgramSelect program={program} choose={switchProgram}/>}
         <label>Workspace density<select value={layout.density} onChange={e=>layoutSet({...layout,density:e.target.value})}>
           <option value="spacious">Spacious</option><option value="comfortable">Comfortable</option><option value="compact">Compact</option>
         </select></label>
@@ -301,8 +312,9 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
         <nav className="tabbar">{['Subjects','Breaks','Preferences'].map(t=><button key={t} aria-pressed={leftTab===t} onClick={()=>setLeftTab(t)}>{t}{t==='Breaks'&&plan.rules.length>0?' '+plan.rules.length:''}</button>)}</nav>
         <div className="panelScroll stack" key={leftTab}>
           {leftTab==='Subjects'?<>
+            {!demo&&<ProgramSelect program={program} choose={switchProgram}/>}
             <button className="addSubject" onClick={openPalette}><Icon name="plus"/> Add subject <kbd>Ctrl K</kbd></button>
-            <Subjects palette={palette} intro={intro} close={()=>{setPalette(false);setIntro(false)}} plan={plan} catalog={catalog} result={result} change={change} select={select} assign={assign}/>
+            <Subjects program={program} requiredCatalog={requiredCatalog} palette={palette} intro={intro} close={()=>{setPalette(false);setIntro(false)}} plan={plan} catalog={all} result={result} change={change} select={select} assign={assign}/>
           </>:<Settings breaks={leftTab==='Breaks'} plan={plan} change={change} edit={edit}/>}
           {leftTab!=='Subjects'&&<details><summary>ⓘ {leftTab==='Breaks'?'Flexible breaks':'Limits & experimental mode'}</summary><p>{leftTab==='Breaks'?'Find an uninterrupted break within a time window.':'A shorter reset can produce schedules rejected at enrollment.'}</p><button onClick={()=>showTour(leftTab==='Breaks'?'breaks':'rules')}>Show me how</button></details>}
           {leftTab==='Preferences'&&!!teachers.length&&<details><summary>Instructor preferences</summary><div className="stack">
@@ -320,6 +332,7 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
       {handle('left')}
       <div className="center stack">
         <div className="notices stack">
+    {outside.length>0&&<p className="alert">No {program} or open sections for {outside.map(e=>e.code).join(', ')}. These subjects are still saved. Change your program or choose All programs in Subjects.</p>}
     {revisionNotice&&<p className="alert">{revisionNotice}</p>}
     {message&&<p className="alert" role="alert">{message}</p>}
     {stale.map(e=><p key={e.code} className="alert">{e.code} · Pinned {e.pin} is unavailable. <button onClick={()=>update(e.code,{pin:''})}>Unpin</button></p>)}

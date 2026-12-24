@@ -9,6 +9,18 @@ test('guided practice: real selection, offline fallback and marked PNGs',async t
   const {entry,electiveSlots,defaults,pinError}=await server.ssrLoadModule('/src/model.ts')
   const {initialOptions,scheduleContent}=await server.ssrLoadModule('/src/png.ts')
   const {lessons,tracks,script}=await server.ssrLoadModule('/src/lessons.ts')
+  const {programCatalog,planCatalog,programs}=await server.ssrLoadModule('/src/Programs.tsx')
+  assert.equal(Object.keys(programs).length,32)
+  const source={A:[{section:'PYN12'},{section:'N2Am'},{section:' zc12'}],B:[{section:'ZT11'}]}
+  const filtered=programCatalog(source,'ZC')
+  assert.deepEqual(filtered.A.map(s=>s.section),['N2Am',' zc12'])
+  assert.ok(!filtered.B)
+  assert.equal(programCatalog(source,''),source)
+  for(const kind of ['course','general']){
+    const eligible=planCatalog(source,filtered,[entry('B',0,kind)])
+    assert.equal(eligible.B,source.B)
+    assert.equal(eligible.A,filtered.A)
+  }
   assert.equal(Object.keys(lessons).length,11)
   for(const key of Object.keys(lessons))for(const step of tracks[key])assert.ok(script[step])
   const old={...defaults,slots:{course:['CSEC002'],general:['CSGE001']}}
