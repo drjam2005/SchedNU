@@ -1,4 +1,4 @@
-import {codes,days,pools,target,requiredCount,pinError,type Plan,type Page,type Result,type Section,type Catalog,type Pool,type ResponseData} from './model'
+import {codes,days,pools,target,requiredCount,pinError,type Meeting,type Plan,type Page,type Result,type Section,type Catalog,type Pool,type ResponseData} from './model'
 
 type Span=[number,number]
 type Event=[number,number,string]
@@ -158,7 +158,8 @@ class Ranking{
   }
 }
 
-export function solve(catalog:Catalog,p:Plan,ms=3000,firstOnly=false):ResponseData{
+export type RankingHints={previous?:Record<string,string>,manual?:boolean}
+export function solve(catalog:Catalog,p:Plan,ms=3000,firstOnly=false,hints:RankingHints={}):ResponseData{
   const end=performance.now()+ms
   if(requiredCount(p)<1||requiredCount(p)>40||p.entries.length>800)throw Error('Choose 1–40 requirements and up to 800 options.')
   const ids=[...p.entries.map(e=>e.code),...pools.flatMap(k=>p.slots[k])]
@@ -173,6 +174,22 @@ export function solve(catalog:Catalog,p:Plan,ms=3000,firstOnly=false):ResponseDa
   const check=inspector(p,note)
   const entries=p.entries.filter(e=>e.kind==='required'||p.slots[e.kind].length)
   const required=entries.filter(e=>e.kind==='required').map(e=>e.code)
+  const prior=hints.previous??{}
+  const kept=new Set<Section>()
+  const open=new Set<Section>()
+  const periods=new Map<Section,Set<string>>()
+  const period=(m:Meeting)=>m.start+'-'+m.end
+  for(const code of required){
+    for(const section of catalog[code]??[]){
+      if(hints.manual&&/^N/i.test(section.section.trim()))open.add(section)
+      if(prior[code]===section.section){
+        kept.add(section)
+        periods.set(section,new Set(section.meetings.filter(m=>m.start!==null&&m.end!==null).map(period)))
+      }
+    }
+  }
+  // Visit retained choices first even if the search reaches its time limit.
+  const priority=(s:Section)=>Number(kept.has(s))*2+Number(open.has(s))
   const kinds=['required',...pools]
   const groups=entries.map(e=>{
     const all=catalog[e.code]||[]
@@ -180,7 +197,9 @@ export function solve(catalog:Catalog,p:Plan,ms=3000,firstOnly=false):ResponseDa
       (s.slots||p.full)&&!s.meetings.some(m=>m.instructor&&p.excluded.includes(m.instructor)))
     if(!allowed.length)note(e.code+(all.length?' · check slots, pin and exclusions':' · no offerings found'))
     const mandatory=!!(e.pin||e.must||(e.kind==='required'&&!p.partial))
-    return {e,mandatory,options:allowed.filter(s=>check([s]))}
+    const options=allowed.filter(s=>check([s]))
+    if(kept.size||open.size)options.sort((a,b)=>priority(b)-priority(a))
+    return {e,mandatory,options}
   }).sort((a,b)=>Number(b.mandatory)-Number(a.mandatory)||kinds.indexOf(a.e.kind)-kinds.indexOf(b.e.kind)||
     Number(b.e.preference==='Priority')-Number(a.e.preference==='Priority')||a.options.length-b.options.length)
   const full=new Ranking(p),preliminary=new Ranking(p)
@@ -210,7 +229,15 @@ export function solve(catalog:Catalog,p:Plan,ms=3000,firstOnly=false):ResponseDa
       const replacements=selected[kind].filter(c=>meta.get(c)?.preference!=='Priority').slice(0,unused.length)
       return replacements.length?[{kind,unused,replacements}]:[]
     })
-    ranking.add(coverage,[-teachers,...score],{...info,preliminary:incomplete,picks,omitted,substitutions,
+    // These are soft preferences. Never drop coverage or override a pin to keep a section.
+    const stability:number[]=[]
+    if(kept.size)stability.push(-chosen.filter(s=>kept.has(s)).length)
+    if(open.size)stability.push(-chosen.filter(s=>open.has(s)).length)
+    if(periods.size&&p.preset==='Balanced'){
+      score.unshift(-chosen.filter(s=>!prior[s.code]&&meta.get(s.code)?.kind==='required'&&
+        s.meetings.some(m=>chosen.some(other=>periods.get(other)?.has(period(m))))).length)
+    }
+    ranking.add(coverage,[...stability,-teachers,...score],{...info,preliminary:incomplete,picks,omitted,substitutions,
       assignments:{},selected:{course:[...selected.course],general:[...selected.general]}})
   }
   function visit(i:number){

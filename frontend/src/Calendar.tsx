@@ -4,8 +4,8 @@ import {ExportDialog} from './ExportDialog'
 import {names,fulfills,codes,days,time,hours,freshRule,type Plan,type Rule,type Section,type Result} from './model'
 
 type Block={badge?:string,day:string,start:number,end:number,title:string,info:string,detail:string,color:string,code?:string,index?:number}
-type Props={guided?:()=>void,dark:boolean,title:string,number:number,plan:Plan,result?:Result,active:string,focus:boolean,expand:()=>void,sections:Section[],select:(code:string)=>void,edit:(i:number,r:Rule)=>void}
-export default function Calendar({guided,dark,title,number,plan,result,active,focus,expand,sections,select,edit}:Props){
+type Props={missingTitles?:Record<string,string>,guided?:()=>void,dark:boolean,title:string,number:number,plan:Plan,result?:Result,active:string,focus:boolean,expand:()=>void,sections:Section[],select:(code:string)=>void,edit:(i:number,r:Rule)=>void}
+export default function Calendar({missingTitles,guided,dark,title,number,plan,result,active,focus,expand,sections,select,edit}:Props){
   const [exporting,setExporting]=useState(false)
   const [zoom,scale]=useState(1)
   const [weekend,setWeekend]=useState(false)
@@ -73,6 +73,6 @@ export default function Calendar({guided,dark,title,number,plan,result,active,fo
       </div>
     </div>
 
-    {exporting&&result&&<ExportDialog {...{dark,title,number,plan,result,sections}} close={()=>setExporting(false)}/>}
+    {exporting&&result&&<ExportDialog {...{dark,title,number,plan,result,sections,missingTitles}} close={()=>setExporting(false)}/>}
   </article>
 }

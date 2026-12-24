@@ -119,9 +119,11 @@ function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dar
   const [initial]=useState(()=>loadDraft(demo))
   const [copies,setCopies]=useState(()=>archives(demo))
   const [plan,setPlan]=useState<Plan>(()=>initial?.plan??({...defaults,entries:available.filter(c=>all[c][0].sample).map((c,i)=>entry(c,i))}))
+  const previousPicks=useRef<Record<string,string>>({})
   const catalog=useMemo(()=>planCatalog(all,requiredCatalog,plan.entries),[all,requiredCatalog,plan.entries])
   const outside=program?plan.entries.filter(e=>e.kind==='required'&&all[e.code]&&!requiredCatalog[e.code]):[]
   function switchProgram(value:string){
+    previousPicks.current={}
     select('');setData(undefined);choose(value)
   }
   const [saved,status]=useState('')
@@ -146,6 +148,7 @@ function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dar
   const previous=useRef(all)
   useEffect(()=>{
     if(previous.current!==all){
+      previousPicks.current={}
       notice(changedOfferings(previous.current,plan,all))
       previous.current=all
       setRefresh('Checked '+new Date().toLocaleTimeString())
@@ -181,6 +184,7 @@ function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dar
     history.current={past:[],future:[]}
     const next=duplicate?{...plan,name:(plan.name||'My semester')+' copy'}:copy?{...defaults,slots:plan.slots,entries:plan.entries.filter(e=>e.kind!=='required')
       .map(e=>({...entry(e.code,e.color,e.kind),preference:e.preference}))}:copies[restore]?.plan??{...defaults}
+    previousPicks.current={}
     setData(undefined);setPlan(next);notice('');warn('');setLive(duplicate?live:copies[restore]?.live??true);select('');setLeftTab('Subjects')
   }
   const [idx,show]=useState(0)
@@ -192,6 +196,8 @@ function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dar
     const next={...plan,...patch}
     const invalid=pinError(next)
     if(invalid){warn('Unpin a '+invalid+' section or increase the additional target first.');return}
+    const addingRequired=next.entries.some(e=>e.kind==='required'&&!plan.entries.some(old=>old.code===e.code))
+    previousPicks.current=addingRequired?(result?.picks??previousPicks.current):{}
     warn('')
     history.current={past:[...history.current.past.slice(-49),plan],future:[]}
     setData(undefined)
@@ -200,7 +206,7 @@ function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dar
   function travel(redo:boolean){
     const {past,future}=history.current
     const next=(redo?future:past).pop()
-    if(next){(redo?past:future).push(plan);setData(undefined);setPlan(next);select('');editRule(null)}
+    if(next){previousPicks.current={};(redo?past:future).push(plan);setData(undefined);setPlan(next);select('');editRule(null)}
   }
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
@@ -221,13 +227,14 @@ function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dar
     setBusy(true)
     const timer=setTimeout(async()=>{
       try{
-        const response=await runJob<ResponseData>(catalog,{plan,extended:trigger.plan===plan&&trigger.extended},controller.signal)
+        const hints={previous:previousPicks.current,manual:!demo&&!program}
+        const response=await runJob<ResponseData>(catalog,{plan,hints,extended:trigger.plan===plan&&trigger.extended},controller.signal)
         if(!controller.signal.aborted){setData(response);tab(!response.full.count&&!!response.preliminary.count)}
       }catch(e){if(!controller.signal.aborted)setError(String(e))}
       finally{if(!controller.signal.aborted)setBusy(false)}
     },trigger.plan===plan?0:300)
     return ()=>{clearTimeout(timer);controller.abort()}
-  },[plan,live,trigger,demo,revision,catalog])
+  },[plan,live,trigger,demo,revision,catalog,program])
   const update=(c:string,patch:Partial<Entry>)=>change({entries:plan.entries.map(e=>e.code===c?{...e,...patch}:e)})
   const page=prelim?data?.preliminary:data?.full
   const result=page?.results[idx]
@@ -258,7 +265,7 @@ function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dar
   const teachers=Array.from(new Set(plan.entries.flatMap(e=>catalog[e.code]||[]).flatMap(s=>s.meetings.map(m=>m.instructor)).filter((s):s is string=>!!s)))
   const pick=(i:number)=>{show(i);if(matchMedia('(max-width: 800px)').matches)go('calendar')}
   const count=page?.results.length??0
-  const runNow=()=>{run({plan,extended:false});go('calendar')}
+  const runNow=()=>{if(data)previousPicks.current={};run({plan,extended:false});go('calendar')}
   const openMenu=(key:string)=>setMenu(menu===key?'':key)
   const tryDemo=()=>{saveDraft(demo,plan,live,all);swap()}
   const planName=plan.name||(demo?'Sample semester':'My semester')
@@ -334,6 +341,8 @@ function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dar
         <div className="notices stack">
     {outside.length>0&&<p className="alert">No {program} or open sections for {outside.map(e=>e.code).join(', ')}. These subjects are still saved. Change your program or choose All programs in Subjects.</p>}
     {revisionNotice&&<p className="alert">{revisionNotice}</p>}
+    {!program&&!demo&&sections.some(s=>!/^N/i.test(s.section.trim())&&plan.entries.some(e=>e.code===s.code&&e.kind==='required'))&&
+      <p className="alert">All programs is on. This schedule includes program-specific sections. Choose your degree program in Subjects to restrict required classes.</p>}
     {message&&<p className="alert" role="alert">{message}</p>}
     {stale.map(e=><p key={e.code} className="alert">{e.code} · Pinned {e.pin} is unavailable. <button onClick={()=>update(e.code,{pin:''})}>Unpin</button></p>)}
     {plan.experimental&&<div className="alert">Experimental mode · {plan.gap} minute reset. <button onClick={()=>change({gap:60,experimental:false})}>Restore standard rules</button></div>}
@@ -347,7 +356,7 @@ function Planner({program,choose,catalog:all,demo,local,revision,swap,reload,dar
         {sections.some(s=>!s.slots)&&<div className="alert">Full sections · {sections.filter(s=>!s.slots).map(s=>s.code).join(', ')}</div>}
         </div>
         <div className="canvas">
-          <Calendar dark={dark} title={planName} number={idx+1} active={active} focus={focus} expand={()=>{select('');setFocus(!focus)}} plan={plan} result={result} sections={sections} select={select} edit={edit}/>
+          <Calendar missingTitles={Object.fromEntries((result?.omitted??[]).map(c=>[c,all[c]?.[0]?.title??'']))} dark={dark} title={planName} number={idx+1} active={active} focus={focus} expand={()=>{select('');setFocus(!focus)}} plan={plan} result={result} sections={sections} select={select} edit={edit}/>
           {!result&&<div className="empty" aria-live="polite">
             <h2>{busy?'Checking section combinations…':!requiredCount(plan)?'Add your first subject':data?data.complete?'No schedule fits these settings':'No match yet':error?'Check your settings':'Ready to generate'}</h2>
             {!requiredCount(plan)&&<><p>{demo?'Search by subject code or title.':'Find a code in myAdNU → My Credited Subjects for your upcoming semester.'}</p><button className="primary" onClick={openPalette}>+ Add first subject</button></>}

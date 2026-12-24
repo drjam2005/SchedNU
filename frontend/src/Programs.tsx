@@ -88,7 +88,7 @@ export function ProgramStart({choose}:{choose:Choice['choose']}){
       <p>Required subjects will show sections for your program and open sections (N). You can choose electives from any program.</p>
       <ProgramSelect initial program={program} choose={set}/>
       <button className="primary" disabled={!program} onClick={()=>choose(program)}>Continue</button>
-      <button onClick={()=>choose('')}>I’ll choose my own subjects</button>
+      <button onClick={()=>choose('')}>I’ll choose my own subjects · All programs</button>
       <small>You can change this anytime in Subjects.</small>
     </div>
   </div>

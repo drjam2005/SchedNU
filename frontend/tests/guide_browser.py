@@ -13,14 +13,31 @@ def check(browser, scenario, width=1160):
     p.set_default_timeout(5000)
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
-    p.route("**/__local-offerings", lambda r: r.fulfill(status=200, body=FIXTURE))
+    fixture=FIXTURE if scenario!=keep_section else FIXTURE.splitlines()[0]+"""
+THEO,Theology,3,N1,TTH 06:00PM - 07:30PM,R1,---,40
+THEO,Theology,3,RR1,MW 06:00PM - 07:30PM,R2,---,40
+SOC,Social,3,N2,TTH 04:30PM - 06:00PM,R3,---,40
+SOC,Social,3,N3,MW 06:00PM - 07:30PM,R4,---,40"""
+    p.route("**/__local-offerings", lambda r: r.fulfill(status=200, body=fixture))
     p.goto(URL)
-    if scenario!=program_filter:
+    if scenario not in (program_filter,keep_section):
         p.get_by_text("I’ll choose my own subjects").click()
     g = p.locator("dialog.guide")
     scenario(p, g, lambda t: g.get_by_text(t, exact=False).first.click())
     p.close()
     assert not errors, errors
+
+
+def keep_section(p,g,click):
+    p.get_by_label('Degree program').select_option('TS')
+    p.get_by_text('Continue',exact=True).click()
+    for code in ['THEO','SOC']:
+        p.locator('.addSubject').click()
+        p.locator('dialog.palette .choices button').filter(has_text=code).first.click()
+        p.locator('dialog.palette').get_by_text('Done',exact=True).click()
+        p.locator('.calendar .block').filter(has_text=code).first.wait_for()
+    week=p.locator('.calendar').inner_text()
+    assert 'THEO · N1' in week and 'SOC · N3' in week
 
 
 def program_filter(p,g,click):
@@ -191,6 +208,7 @@ def lessons(p, g, click):
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
+        check(browser, keep_section)
         check(browser, program_filter)
         check(browser, program_filter, 375)
         check(browser, quick_tour)

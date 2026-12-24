@@ -8,6 +8,20 @@ test('browser planner',async t=>{
   const {parseCSV,age}=await server.ssrLoadModule('/src/catalog.ts')
   const {solve,replacements}=await server.ssrLoadModule('/src/solver.ts')
   const {defaults,entry}=await server.ssrLoadModule('/src/model.ts')
+  await t.test('adding a class keeps a compatible block and matches its time on other days',()=>{
+    const section=(code,id,days,start)=>({code,section:id,slots:20,units:3,meetings:[...days].map(day=>({day,start,end:start+90}))})
+    const classes={THEO:[section('THEO','RR1','MW',1080),section('THEO','N1','TR',1080)],
+      SOC:[section('SOC','N2','TR',990),section('SOC','N3','MW',1080),section('SOC','N4','MW',540)]}
+    const plan={...defaults,entries:[entry('THEO',0),entry('SOC',1)]}
+    const hints={previous:{THEO:'N1'},manual:true}
+    const best=(p,h=hints)=>solve(classes,p,3000,false,h).full.results[0].picks
+    assert.deepEqual(best(plan),{THEO:'N1',SOC:'N3'})
+    assert.equal(best(plan,{manual:true}).THEO,'N1')
+    const pin=id=>({...plan,entries:[{...plan.entries[0],pin:id},plan.entries[1]]})
+    assert.equal(best(pin('RR1')).THEO,'RR1')
+    classes.SOC=[section('SOC','N5','TR',1080)]
+    assert.equal(best(plan).THEO,'RR1')
+  })
   const {loadSource}=await server.ssrLoadModule('/src/browser.ts')
   const {catalog}=await loadSource('demo')
   const header='SUBJECT CODE,SUBJECT,UNITS,SECTION,DAY - TIME,ROOM,INSTRUCTOR,OPEN SLOTS\r\n'

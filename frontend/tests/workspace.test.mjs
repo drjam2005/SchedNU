@@ -30,7 +30,7 @@ test('results mount just one timetable and leave alternative rows compact',async
 test('PNG keeps status warnings, all meeting days and TBA information across templates',async t=>{
   const server=await createServer({server:{middlewareMode:true,hmr:false},logLevel:'error'})
   t.after(()=>server.close())
-  const {drawSchedule,initialOptions,scheduleContent}=await server.ssrLoadModule('/src/png.ts')
+  const {drawSchedule,initialOptions,scheduleContent,tableRows}=await server.ssrLoadModule('/src/png.ts')
   const {entry,defaults}=await server.ssrLoadModule('/src/model.ts')
   const plan={...defaults,entries:[entry('X',0)],slots:{course:['CSEC001'],general:[]},
     rules:[{days:'M',type:'Fixed',start:720,end:780,name:'Lunch'}]}
@@ -46,13 +46,19 @@ test('PNG keeps status warnings, all meeting days and TBA information across tem
   assert.deepEqual([...visible],['T','R'])
   assert.equal(blocks.length,2)
   assert.equal(scheduleContent(schedule,initialOptions).blocks.length,3)
-  for(const template of ['Classic','Minimal','Wallpaper']){
+  const meeting=sections[0].meetings[0]
+  const grid=tableRows({...schedule,sections:[{...sections[0],meetings:[meeting,{...meeting,day:'R'},
+    {...meeting,day:'W',room:'Room B'}]}]},initialOptions)
+  assert.deepEqual(grid[0].cells,['X','Example','TTH 01:30PM – 03:00PM','B','Room A','Teacher'])
+  assert.equal(grid[1].cells[4],'Room B')
+  assert.equal(grid[2].cells[0],'CSEC001')
+  for(const template of ['Classic','Minimal','Wallpaper','Table']){
     const lines=[]
     const canvas={getContext:()=>({
       measureText:s=>({width:s.length*10}),fillText:(s,x,y)=>lines.push({s,x,y}),
       scale(){},fillRect(){},beginPath(){},roundRect(){},fill(){}
     })}
-    drawSchedule(canvas,schedule,{...opts,template})
+    drawSchedule(canvas,schedule,{...opts,template,tableHeading:false,colorCodes:false})
     const output=lines.map(row=>row.s).join(' ')
     for(const s of ['PRELIMINARY','CSEC001','NOT ENROLLABLE','30 minutes','Unverified time','Tue','Thu'])assert.ok(output.includes(s),s)
     assert.doesNotMatch(output,/Teacher|Room A|Room B|Lunch/)
