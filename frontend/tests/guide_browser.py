@@ -52,6 +52,18 @@ def program_filter(p,g,click):
         blocks=p.locator(".calendar").inner_text()
         assert "TEST101 · ZC11Am" in blocks and "TEST101 · ZT11Am" not in blocks
         assert "TEST102 · ZT11Am" in blocks and "TEST103 · N2Am" in blocks
+        p.locator(".addSubject").click()
+        search.fill("TEST104")
+        palette.get_by_role("button", name="Add TEST104", exact=True).click()
+        search.fill("TEST102, TEST105")
+        search.press("Enter")
+        assert "No ZC or open section for TEST102" in palette.inner_text()
+        palette.get_by_role("button", name="Done", exact=True).click()
+        p.wait_for_function("""() => {
+            const {plan} = JSON.parse(localStorage.getItem('schednu:planner:v2:local'))
+            return ['TEST104', 'TEST105'].every(code =>
+                plan.entries.some(entry => entry.code === code && entry.kind === 'required'))
+        }""")
         p.locator(".panelScroll select").first.select_option("PY")
         p.get_by_text("No PY or open sections for",exact=False).wait_for()
         p.locator(".panelScroll select").first.select_option("")
