@@ -134,7 +134,7 @@ export function Palette({catalog,program,fullCatalog=catalog,plan,change,close,s
     let entries=plan.entries.slice()
     const added:string[]=[],blocked:string[]=[]
     for(const c of new Set(items.map(normalize).filter(Boolean))){
-      if(program&&!catalog[c]){blocked.push(c);continue}
+      if(program&&fullCatalog[c]&&!catalog[c]){blocked.push(c);continue}
       const existing=entries.find(e=>e.code===c)
       const slot=placeholder({...plan,slots},c)
       if(existing?.kind==='required')continue
@@ -183,8 +183,8 @@ export function Palette({catalog,program,fullCatalog=catalog,plan,change,close,s
     <div className="choices">{matches.map((c,i)=><button key={c} id={'match-'+i} className={i===pos?'highlight':''} onClick={()=>add([c])}>
       <strong>{c}</strong><span>{catalog[c][0].title}</span><span>{plan.entries.some(e=>e.code===c&&e.kind==='required')?'Added':catalog[c][0].units+' units'}</span>
     </button>)}</div>
-    {program&&!matches.length&&code&&!bulk&&<p className="alert">No matching {program} or open section. Choose All programs in Subjects to search everything.</p>}
-    {!matches.length&&code&&(!program||bulk)&&<button className="primary" onClick={()=>add(input.split(/[,;]+/))}>{bulk?'Add codes':'Add '+code}</button>}
+    {unavailable&&<p className="alert">No matching {program} or open section. Choose All programs in Subjects to search everything.</p>}
+    {!matches.length&&code&&!unavailable&&<button className="primary" onClick={()=>add(input.split(/[,;]+/))}>{bulk?'Add codes':'Add '+code}</button>}
     <div className="toolbar"><p role="status">{note||'↑ ↓ Navigate · Enter to add · Separate codes with commas'}</p><button onClick={close}>Done</button></div>
     </>}
   </>
