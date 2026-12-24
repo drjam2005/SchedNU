@@ -2,7 +2,7 @@
 Students plan one enrollment period on their own device. They can use fictional data, import offerings and choose subjects manually, or sign in to retrieve the two approved datasets. Review subject choices, configure availability, generate alternatives, pin a section, save and export. Returning users resume their last plan.
 
 ## Acceptance criteria
-- Enter a code and choose Required, Course elective or General elective. Each elective placeholder adds one curriculum requirement. Students supply eligible options from announcements. Keep unmatched codes visible. Never request grades, history or a transcript.
+- Enter required subject codes and specify separate totals for course and general electives. Each elective counts as one curriculum requirement. Students supply eligible options from announcements. Keep unmatched codes visible. Never request grades, history or a transcript.
 - A guest can complete the planning workflow offline after installation with no university account.
 - Students can compare up to three schedules, see differences, understand omissions and fix conflicts without silently relaxing rules.
 - Personal records stay local and out of shared offerings files. No analytics, automatic enrollment, polling or cloud account.

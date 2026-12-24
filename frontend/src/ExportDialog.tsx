@@ -23,7 +23,7 @@ export function ExportDialog({dark,title,close,...schedule}:Schedule&{dark:boole
         await document.fonts?.ready
         if(canceled||!canvas.current)return
         const image=canvas.current
-        drawSchedule(image,{plan,result,sections,number},options)
+        drawSchedule(image,{tutorial:schedule.tutorial,plan,result,sections,number},options)
         dimensions(image.width+' × '+image.height+' px')
         report('')
       }catch(e){report(String(e));dimensions('')}
@@ -47,7 +47,7 @@ export function ExportDialog({dark,title,close,...schedule}:Schedule&{dark:boole
       setTimeout(()=>URL.revokeObjectURL(url),30000)
     },'image/png')
   }
-  return <dialog className="exportDialog" aria-label="Export schedule as PNG" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}>
+  const body=<>
     <div className="toolbar"><h2>Export schedule #{number}</h2><Tool name="close" label="Close export" onClick={close}/></div>
     <div className="exportGrid">
       <div className="pngPreview"><canvas ref={canvas} aria-label="Schedule image preview"/><p>{size}</p></div>
@@ -68,5 +68,6 @@ export function ExportDialog({dark,title,close,...schedule}:Schedule&{dark:boole
         <button className="primary" disabled={!size||saving} onClick={download}><Icon name="download"/> {saving?'Creating image…':'Download PNG'}</button>
       </div>
     </div>
-  </dialog>
+  </>
+  return schedule.tutorial?<div className="exportDialog">{body}</div>:<dialog className="exportDialog" aria-label="Export schedule as PNG" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}>{body}</dialog>
 }

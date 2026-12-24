@@ -1,10 +1,11 @@
 import {Icon,Tool} from './Icons'
 import {useEffect,useState} from 'react'
 import {runJob} from './browser'
-import {names,entry,normalize,placeholder,pinError,pools,requiredCount,target,
+import {flag} from './lessons'
+import {names,entry,electiveSlots,normalize,placeholder,pinError,pools,requiredCount,target,
   type Plan,type Pool,type Kind,type Entry,type Catalog,type Result} from './model'
 
-type Props={palette:boolean,close:()=>void,plan:Plan,catalog:Catalog,change:(patch:Partial<Plan>)=>void,select:(code:string)=>void,result?:Result,assign:(slot:string,code:string)=>void}
+type Props={intro?:boolean,palette:boolean,close:()=>void,plan:Plan,catalog:Catalog,change:(patch:Partial<Plan>)=>void,select:(code:string)=>void,result?:Result,assign:(slot:string,code:string)=>void}
 
 export function Badge({kind}:{kind:Kind}){
   return <span className={'typeBadge '+(kind==='required'?'':kind==='course'?'elective':'general')}>{names[kind]}</span>
@@ -17,11 +18,11 @@ export function PreferencePicker({item,update}:{item:Entry,update:(patch:Partial
   </select>
 }
 
-function Manage({plan,catalog,kind,apply,close}:{plan:Plan,catalog:Catalog,kind:Pool,apply:(entries:Entry[])=>void,close:()=>void}){
+export function Manage({plan,catalog,kind,apply,close,suggest}:{suggest?:string[],plan:Plan,catalog:Catalog,kind:Pool,apply:(entries:Entry[])=>void,close:()=>void}){
   const [draft,set]=useState(plan.entries)
   const [query,search]=useState('')
   const [paste,setPaste]=useState(false)
-  const [text,write]=useState('')
+  const [text,write]=useState(suggest?.join(', ')||'')
   const options=draft.filter(e=>e.kind===kind)
   const count=target(plan,kind)
   const marked=options.filter(e=>e.preference==='Priority').length
@@ -29,6 +30,7 @@ function Manage({plan,catalog,kind,apply,close}:{plan:Plan,catalog:Catalog,kind:
   function add(items:string[]){
     const next=draft.slice()
     for(const code of items){
+      if(suggest&&!suggest.includes(code))continue
       if(placeholder(plan,code))continue
       const i=next.findIndex(e=>e.code===code)
       if(i<0)next.push(entry(code,next.length,kind))
@@ -42,11 +44,11 @@ function Manage({plan,catalog,kind,apply,close}:{plan:Plan,catalog:Catalog,kind:
     (c.includes(normalize(query))||catalog[c][0].title.toLowerCase().includes(query.trim().toLowerCase())))
   const update=(code:string,patch:Partial<Entry>)=>set(draft.map(e=>e.code===code?{...e,...patch}:e))
   const blocked=pinError({...plan,entries:draft})
-  return <dialog className="manage" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={close}>
+  const content=<>
     <div className="stack">
       <h2>{names[kind]}s</h2>
       <strong>{count} requested · {options.length} eligible · {options.filter(e=>catalog[e.code]).length} offered</strong>
-      <p>Use your department’s announcement. SchedNU cannot verify eligibility for your program.</p>
+      <p>Add every approved option you’d consider. SchedNU will try to fit {count} distinct {count===1?'class':'classes'} into your week. Confirm eligibility with your department.</p>
       <div className="row"><button aria-pressed={!paste} onClick={()=>setPaste(false)}>Search offerings</button>
         <button aria-pressed={paste} onClick={()=>setPaste(true)}>Paste codes</button></div>
       {paste?<div className="stack">
@@ -69,17 +71,60 @@ function Manage({plan,catalog,kind,apply,close}:{plan:Plan,catalog:Catalog,kind:
         <button aria-label={'Remove option '+e.code} onClick={()=>set(draft.filter(x=>x!==e))}>×</button>
       </div>)}
       {blocked&&<p className="alert">Unpin a section before moving more subjects here.</p>}
-      <div className="row actions"><button onClick={close}>Cancel</button>
+      <div className="row actions">{suggest?<button onClick={()=>{setPaste(true);write(suggest.join(', '))}}>Use suggested list</button>:<button onClick={close}>Cancel</button>}
         <button className="primary" disabled={!!blocked||!!(paste&&codes.length)} onClick={()=>apply(draft)}>Apply changes</button></div>
     </div>
-  </dialog>
+  </>
+  return suggest?<div className="manage">{content}</div>:<dialog className="manage" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={close}>{content}</dialog>
 }
 
-function Palette({catalog,plan,change,close}:Props){
+export function ElectiveCount({plan,kind,save,explain=false,practice}:{
+  plan:Plan,kind:Pool,save:(count:number)=>void,explain?:boolean,practice?:number
+}){
+  const current=plan.slots[kind].length
+  const max=40-requiredCount(plan)+current
+  const [value,set]=useState(String(current||Math.min(1,max)))
+  const count=Number(value)
+  const question='How many '+kind+' electives do you need?'
+  const valid=value!==''&&Number.isInteger(count)&&count>=0&&count<=max
+  const blocked=valid&&pinError({...plan,slots:electiveSlots(plan,kind,count)})===kind
+  const error=!valid?'Enter a whole number from 0 to '+max+'.':blocked?'Unpin a section or clear a Must take choice before reducing this count.':
+    practice&&count!==practice?'For this walkthrough, choose '+practice+'.':max===0?'Your plan already has 40 requirements.':''
+  return <form className="electiveCount stack" onSubmit={e=>{e.preventDefault();if(!error)save(count)}}>
+    <strong>{question}</strong>
+    <div className="countControls">
+      <button type="button" aria-label={'Decrease '+kind+' electives'} disabled={count<=0} onClick={()=>set(String(Math.max(0,count-1)))}>−</button>
+      <input type="number" inputMode="numeric" aria-label={question} min={0} max={max} step={1} required value={value} onChange={e=>set(e.target.value)} onFocus={e=>e.target.select()}/>
+      <button type="button" aria-label={'Increase '+kind+' electives'} disabled={count>=max} onClick={()=>set(String(Math.min(max,count+1)))}>+</button>
+    </div>
+    {current>0&&<small>Currently required · {current}. This replaces the total.</small>}
+    {error?<p role="alert">{error}</p>:count===0?<p>Your eligible options will stay saved but inactive.</p>:
+      <p>SchedNU will choose {count} {count===1?'subject':'different subjects'} from the options you add.</p>}
+    <button className="primary" disabled={!!error}>{count===0?'Remove requirement':'Save count'}</button>
+    {!practice&&<details className="inlineGuide" open={explain}>
+      <summary>How {kind} electives work</summary>
+      <p>Count the {kind} electives in My Credited Subjects. You don’t need their codes here.</p>
+      <p>In Manage options, add {kind==='course'?'subjects approved for your degree program':'eligible subjects open across programs'}. You can list more than you need.</p>
+      <p>Waiting for the official list? Leave options empty for a preliminary schedule.</p>
+    </details>}
+  </form>
+}
+
+export function Palette({catalog,plan,change,close,suggest,intro,manage}:Pick<Props,'catalog'|'plan'|'change'|'close'|'intro'>&{suggest?:string,manage?:(k:Pool)=>void}){
   const [input,type]=useState('')
   const [kind,choose]=useState<Kind>('required')
   const [pos,point]=useState(0)
   const [note,notify]=useState('')
+  const [explain,setExplain]=useState(false)
+  const [addedKind,markAdded]=useState<Kind>()
+  function switchKind(k:Kind){
+    if(k===kind)return
+    choose(k);point(0);notify('');markAdded(undefined)
+    if(!suggest&&k!=='required'){
+      setExplain(!flag('hint-'+k))
+      flag('hint-'+k,true)
+    }
+  }
   const bulk=/[,;\n]/.test(input)
   const code=normalize(input)
   const matches=kind==='required'&&!bulk?Object.keys(catalog).filter(c=>c.includes(code)||catalog[c][0].title.toUpperCase().includes(input.trim().toUpperCase())).sort((a,b)=>Number(b===code)-Number(a===code)).slice(0,40):[]
@@ -90,22 +135,37 @@ function Palette({catalog,plan,change,close}:Props){
     for(const c of new Set(items.map(normalize).filter(Boolean))){
       const existing=entries.find(e=>e.code===c)
       const slot=placeholder({...plan,slots},c)
-      if(slot===kind||(kind==='required'&&existing?.kind==='required'))continue
+      if(existing?.kind==='required')continue
       if((existing||slot)&&!confirm('Move '+c+' to '+names[kind]+'? Its previous role will be removed.'))continue
       if(slot)slots[slot]=slots[slot].filter(x=>x!==c)
       entries=entries.filter(e=>e.code!==c)
-      if(kind==='required')entries.push({...entry(c,entries.length),color:existing?.color??entries.length%10})
-      else slots[kind]=[...slots[kind],c]
+      entries.push({...entry(c,entries.length),color:existing?.color??entries.length%10})
       added.push(c)
     }
     if(!added.length){notify('No new codes to add.');return}
     if(requiredCount({...plan,entries,slots})>40){notify('Choose up to 40 requirements.');return}
-    change({slots,entries});notify('Added '+added.join(', '));type('');point(0)
+    change({slots,entries});markAdded(kind);notify('Added '+added.join(', '));type('');point(0)
   }
-  return <dialog className="palette" ref={el=>{if(el&&!el.open){el.showModal();el.querySelector('input')?.focus()}}} onCancel={close}>
+  const content=<>
     <div className="toolbar"><h2>Add subjects</h2><Tool name="close" label="Close subject search" onClick={close}/></div>
-    <div className="tabbar">{(Object.keys(names) as Kind[]).map(k=><button key={k} aria-pressed={kind===k} onClick={()=>{choose(k);point(0);notify('')}}>{names[k]}</button>)}</div>
-    <div className="searchbar"><Icon name="search"/><input autoFocus aria-label="Subject search" placeholder={kind==='required'?'Search code or title, or paste several codes':'Enter curriculum codes'} value={input}
+    <div className="tabbar">{(Object.keys(names) as Kind[]).map(k=><button key={k} aria-pressed={kind===k} onClick={()=>switchKind(k)}>{names[k]}</button>)}</div>
+    {intro&&kind==='required'&&<p className="inlineGuide" role="status">{addedKind?'Added to your plan. Choose Done when you’ve added all your classes.':'Search for a class you need, then select it to add it to your semester.'}</p>}
+    {kind!=='required'?<>
+      {addedKind===kind?<div className="inlineGuide" role="status">
+        <strong>{plan.slots[kind].length} {kind} elective{plan.slots[kind].length===1?'':'s'} required</strong>
+        <p>Choose eligible subjects now or come back after your department announces them.</p>
+        <button className="primary" onClick={()=>manage?.(kind)}>Manage options →</button>
+        <button onClick={()=>markAdded(undefined)}>Edit count</button>
+      </div>:<ElectiveCount key={kind} plan={plan} kind={kind} explain={explain} save={count=>{
+        if(suggest){notify('Choose Required for this step.');return}
+        change({slots:electiveSlots(plan,kind,count)})
+        if(!count){close();return}
+        markAdded(kind)
+      }}/>}
+      <div className="toolbar"><p role="status">{note}</p><button onClick={close}>Done</button></div>
+    </>:<>
+    {suggest&&<button onClick={()=>{choose("required");type(suggest);point(0)}}>Use suggested subject · {suggest}</button>}
+    <div className="searchbar"><Icon name="search"/><input autoFocus aria-label="Subject search" placeholder="Search code or title, or paste several codes" value={input}
       onChange={e=>{type(e.target.value);point(0);notify('')}} onPaste={e=>{
         const text=e.clipboardData.getData('text')
         if(/[\r\n]/.test(text)){e.preventDefault();type(text.replace(/[\r\n]+/g,','));point(0)}
@@ -116,13 +176,14 @@ function Palette({catalog,plan,change,close}:Props){
           point(i);document.getElementById('match-'+i)?.scrollIntoView?.({block:'nearest'})
         }
       }}/></div>
-    {kind!=='required'&&<p>Each placeholder requests one {names[kind].toLowerCase()}. Add approved options in the Subjects panel.</p>}
     <div className="choices">{matches.map((c,i)=><button key={c} id={'match-'+i} className={i===pos?'highlight':''} onClick={()=>add([c])}>
       <strong>{c}</strong><span>{catalog[c][0].title}</span><span>{plan.entries.some(e=>e.code===c&&e.kind==='required')?'Added':catalog[c][0].units+' units'}</span>
     </button>)}</div>
     {!matches.length&&code&&<button className="primary" onClick={()=>add(input.split(/[,;]+/))}>{bulk?'Add codes':'Add '+code}</button>}
     <div className="toolbar"><p role="status">{note||'↑ ↓ Navigate · Enter to add · Separate codes with commas'}</p><button onClick={close}>Done</button></div>
-  </dialog>
+    </>}
+  </>
+  return suggest?<div className="palette">{content}</div>:<dialog className="palette" ref={el=>{if(el&&!el.open){el.showModal();el.querySelector('input')?.focus()}}} onCancel={close}>{content}</dialog>
 }
 
 export function Subjects(props:Props){
@@ -130,7 +191,7 @@ export function Subjects(props:Props){
   const [manage,open]=useState<Pool>()
   const required=plan.entries.filter(e=>e.kind==='required')
   return <>
-    {props.palette&&<Palette {...props}/>}
+    {props.palette&&<Palette {...props} manage={k=>{props.close();open(k)}}/>}
     <details open><summary>Required <span>{required.length}</span></summary>
     {!required.length&&<p>Add your regular classes or elective requirements to start planning.</p>}
       {required.map(e=><div className="row subjectline" key={e.code}>

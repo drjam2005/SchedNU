@@ -66,37 +66,8 @@ function App(){
   </div>
 }
 
-const tourKey='schednu:quick-tour'
-let dismissed=false
-function firstVisit(){
-  if(dismissed)return false
-  try{return !localStorage.getItem(tourKey)}catch{return true}
-}
-
-function QuickTour({close}:{close:()=>void}){
-  const [step,next]=useState(0)
-  const hints=[
-    'Use Add subject to enter your codes. Try adding a sample class below.',
-    'Use Breaks to keep time free. Try reserving an hour for lunch.',
-    'Live generation updates your matches as you edit. Choose a schedule, then use PNG to save it.'
-  ]
-  return <dialog className="quickTour" aria-labelledby="tourTitle" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}>
-    <div className="stack">
-      <div className="toolbar"><strong>Quick tour · {step+1} of 3</strong><button onClick={close}>Skip</button></div>
-      <div aria-live="polite">
-        <h2 id="tourTitle">{['Welcome to SchedNU','Make room for lunch','Pick your schedule'][step]}</h2>
-        <p>{hints[step]}</p>
-      </div>
-      <div className="tourDay">
-        <strong>Monday · Sample only</strong>
-        <span>11 am</span><b>ENG101</b>
-        <span>12 pm</span><b className={step===2?'lunch':'free'}>{step===2?'Lunch break':'Free'}</b>
-        <span>1 pm</span><b className={step?'':'free'}>{step?'CS101':'Free'}</b>
-      </div>
-      <button className="primary" onClick={()=>step===2?close():next(step+1)}>{['+ Add CS101','+ Add lunch break','Start planning'][step]}</button>
-    </div>
-  </dialog>
-}
+import {Guide} from './Guide'
+import {flag,welcome,type Lesson} from './lessons'
 
 function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,label,updatedAt,kind,sessionOnly}:Source & {upload:()=>void,dark:boolean,theme:()=>void,swap:()=>void,reload:()=>Promise<void>}){
   const available=Object.keys(catalog)
@@ -104,11 +75,18 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
   const [leftTab,setLeftTab]=useState('Subjects')
   const [palette,setPalette]=useState(false)
   const [menu,setMenu]=useState('')
-  const [tour,showTour]=useState(firstVisit)
-  function finishTour(){
-    dismissed=true
-    try{localStorage.setItem(tourKey,'seen')}catch{}
-    showTour(false)
+  const [tour,showTour]=useState<Lesson|'help'|null>(null)
+  const [intro,setIntro]=useState(()=>!demo&&welcome())
+  useEffect(()=>{if(intro)flag('session',true)},[intro])
+  const [disabled,disable]=useState(()=>flag('disabled'))
+  function finishTour(finish=false,preset?:string){
+    showTour(null)
+    disable(flag('disabled'))
+    if(preset&&preset!==plan.preset)change({preset})
+    if(finish){
+      if(!requiredCount(plan))openPalette()
+      setRefresh('Replay tutorials anytime from Help.')
+    }
   }
   const [focus,setFocus]=useState(false)
   const [left,hideLeft]=useState(false)
@@ -287,13 +265,13 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
         {(!demo||!local)&&<Tool name="reload" label={label==='Personal CSV'?'Return to default offerings':'Refresh offerings'} onClick={()=>{if(label==='Personal CSV'&&!confirm('Remove the imported CSV from this browser and return to the default dataset? Your plan will stay saved.'))return;saveDraft(demo,plan,live,catalog);void reload()}}/>}
         <Tool name={dark?'sun':'moon'} label={dark?'Light mode':'Dark mode'} onClick={theme}/>
         <Tool name="settings" label="Appearance and settings" onClick={()=>openMenu('settings')}/>
-        <Tool name="help" label="Help and shortcuts" onClick={()=>openMenu('help')}/>
+        <Tool name="help" label="Help and shortcuts" onClick={()=>showTour('help')}/>
       </div>
     </header>
-    {tour&&<QuickTour close={finishTour}/>}
+    {tour&&<Guide start={tour} catalog={catalog} demo={demo} dark={dark} updatedAt={updatedAt} begin={()=>{showTour(null);setIntro(true);openPalette()}} exit={finishTour}/>}
     {menu&&<dialog className="workspaceMenu" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>setMenu('')} onClick={e=>{if(e.target===e.currentTarget)setMenu('')}}>
       <div className="stack">
-      <div className="toolbar"><h2>{menu==='plans'?'My plans':menu==='settings'?'Settings':'Planner shortcuts'}</h2><Tool name="close" label="Close" onClick={()=>setMenu('')}/></div>
+      <div className="toolbar"><h2>{menu==='plans'?'My plans':'Settings'}</h2><Tool name="close" label="Close" onClick={()=>setMenu('')}/></div>
       {menu==='plans'?<>
         <form className="row" onSubmit={e=>{e.preventDefault();const name=String(new FormData(e.currentTarget).get('name')).trim();if(name)change({name});setMenu('')}}>
           <input aria-label="Plan name" defaultValue={planName} name="name" maxLength={38} required/><button>Rename</button>
@@ -306,19 +284,14 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
         <button onClick={()=>{setMenu('');upload()}}>Import offerings CSV</button>
         {local&&<button onClick={tryDemo}>{demo?'Use my offerings':'Try demo'}</button>}
         {copies.length>0&&<><h3>Previous plans</h3>{copies.map((c,i)=><button key={i} onClick={()=>{reset(false,false,i);setMenu('')}}>{c.name}</button>)}</>}
-      </>:menu==='settings'?<>
+      </>:<>
+        <label><input type="checkbox" checked={!disabled} onChange={()=>{flag('disabled',!disabled);disable(!disabled);setIntro(disabled)}}/> Show subject tips on new sessions</label>
         <label>Workspace density<select value={layout.density} onChange={e=>layoutSet({...layout,density:e.target.value})}>
           <option value="spacious">Spacious</option><option value="comfortable">Comfortable</option><option value="compact">Compact</option>
         </select></label>
         <button onClick={()=>{layoutSet(defaultLayout);hideLeft(false);hideRight(false);setFocus(false)}}>Reset layout</button>
         <button onClick={theme}>Use {dark?'light':'dark'} mode</button>
         <button onClick={()=>{reset(true);setMenu('')}}>Clear saved drafts</button>
-      </>:<>
-        <button onClick={()=>{setMenu('');showTour(true)}}>Replay quick tour</button>
-        <p>Ctrl + K · Add subjects</p><p>Ctrl + Z · Undo</p><p>Ctrl + Y or Ctrl + Shift + Z · Redo</p>
-        <p>F · Toggle focus mode</p><p>Arrow keys · Browse focused results</p>
-        <p>Select a class to inspect sections. Drag across an empty day to add a break. Hover over a schedule to preview it before selecting.</p>
-        <p>Independent student project. Check eligibility and meeting times before enrollment. Drafts stay in this browser.</p>
       </>}
       </div>
     </dialog>}
@@ -329,8 +302,9 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
         <div className="panelScroll stack" key={leftTab}>
           {leftTab==='Subjects'?<>
             <button className="addSubject" onClick={openPalette}><Icon name="plus"/> Add subject <kbd>Ctrl K</kbd></button>
-            <Subjects palette={palette} close={()=>setPalette(false)} plan={plan} catalog={catalog} result={result} change={change} select={select} assign={assign}/>
+            <Subjects palette={palette} intro={intro} close={()=>{setPalette(false);setIntro(false)}} plan={plan} catalog={catalog} result={result} change={change} select={select} assign={assign}/>
           </>:<Settings breaks={leftTab==='Breaks'} plan={plan} change={change} edit={edit}/>}
+          {leftTab!=='Subjects'&&<details><summary>ⓘ {leftTab==='Breaks'?'Flexible breaks':'Limits & experimental mode'}</summary><p>{leftTab==='Breaks'?'Find an uninterrupted break within a time window.':'A shorter reset can produce schedules rejected at enrollment.'}</p><button onClick={()=>showTour(leftTab==='Breaks'?'breaks':'rules')}>Show me how</button></details>}
           {leftTab==='Preferences'&&!!teachers.length&&<details><summary>Instructor preferences</summary><div className="stack">
             {teachers.map(t=><label key={t}>{t}<select value={plan.excluded.includes(t)?'Exclude':plan.preferred.includes(t)?'Prefer':'Neutral'} onChange={e=>{
               const remove=(list:string[])=>list.filter(x=>x!==t)
@@ -363,7 +337,7 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
           <Calendar dark={dark} title={planName} number={idx+1} active={active} focus={focus} expand={()=>{select('');setFocus(!focus)}} plan={plan} result={result} sections={sections} select={select} edit={edit}/>
           {!result&&<div className="empty" aria-live="polite">
             <h2>{busy?'Checking section combinations…':!requiredCount(plan)?'Add your first subject':data?data.complete?'No schedule fits these settings':'No match yet':error?'Check your settings':'Ready to generate'}</h2>
-            {!requiredCount(plan)&&<><p>Start with a subject code or explore a sample week.</p><button className="primary" onClick={openPalette}>+ Add first subject</button> {local&&!demo&&<button onClick={tryDemo}>Try demo</button>}</>}
+            {!requiredCount(plan)&&<><p>{demo?'Search by subject code or title.':'Find a code in myAdNU → My Credited Subjects for your upcoming semester.'}</p><button className="primary" onClick={openPalette}>+ Add first subject</button></>}
             {!live&&!!requiredCount(plan)&&!busy&&!data&&<button className="primary" onClick={runNow}>Generate schedules</button>}
             {data&&<><p>Constraints encountered during search</p>{data.reasons.map(r=><div key={r}>{r}</div>)}
               {data.suggestions.map(i=><div key={i}>A schedule fits without {plan.rules[i].name} ({time(plan.rules[i].start)} – {time(plan.rules[i].end)}). <button onClick={()=>edit(i,plan.rules[i])}>Review rule</button></div>)}
@@ -417,7 +391,7 @@ function Planner({catalog,demo,local,revision,swap,reload,dark,theme,upload,labe
       </aside>
     </section>
     <nav className="mobileNav">{['subjects','calendar','results'].map(v=><button key={v} aria-pressed={mobile===v} onClick={()=>{setFocus(false);select('');go(v)}}>{v}</button>)}</nav>
-    <footer><span className="online"/> On-device planning <span>{label} · {available.length} subjects</span><span role="status">{saved}</span><button onClick={()=>openMenu('help')}>Keyboard shortcuts</button></footer>
+    <footer><span className="online"/> On-device planning <span>{label} · {available.length} subjects</span><span role="status">{saved}</span><button onClick={()=>showTour('help')}>Keyboard shortcuts</button></footer>
     {editing&&<dialog ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={()=>editRule(null)}><h2>Time rule</h2><RuleEditor initial={editing.r} cancel={()=>editRule(null)} remove={editing.i<0?undefined:()=>{change({rules:plan.rules.filter((_,j)=>j!==editing.i)});editRule(null)}} save={r=>{
         const rules=plan.rules.slice();rules[editing.i<0?rules.length:editing.i]=r;change({rules});editRule(null)
       }}/></dialog>}

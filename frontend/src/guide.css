@@ -1,0 +1,125 @@
+.guide{width:min(460px,94vw);line-height:1.5;max-height:92dvh}
+.guide::backdrop{background:#050e22a6;backdrop-filter:blur(2px)}
+.guide h2{font-size:22px;letter-spacing:-.035em;line-height:1.18}
+.guide p,.guide small,.guideIntro label{color:var(--muted)}
+.guideIntro{text-align:center;gap:14px;padding:8px}
+.guideIntro p{max-width:32ch;margin:auto auto 6px}
+.guideIntro label{font-size:13px}
+.guideArt{position:relative;display:flex;align-items:start;gap:5px;margin:5px auto 10px;background:repeating-linear-gradient(transparent 0 22px,var(--line) 22px 23px),var(--bg);border:1px solid var(--line);border-top:15px solid var(--primary);width:172px;height:114px;padding:9px;border-radius:14px;transform:rotate(-4deg);box-shadow:0 9px 0 var(--tint)}
+.guideArt i{height:38px;flex:1;border-radius:5px;background:#6498fc}
+.guideArt i:nth-child(even){background:#3ec4ab;margin-top:35px;animation-delay:.12s}
+.guideArt i:nth-child(3){background:#efb34a;height:62px;animation-delay:.23s}
+.guideArt i:nth-child(5){background:#b393ef;margin-top:12px;animation-delay:.3s}
+.guide.help{width:min(520px,95vw)}
+.lessonList,.lessonList details[open]{display:grid;gap:8px}
+.lessonList summary{padding:10px 0}
+.workspace .guide .lessonTile{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:12px;gap:10px;width:100%}
+.lessonTile small{display:block;font-weight:450}
+.lessonTile>span+span{color:var(--blue);font-size:12px;white-space:nowrap}
+dialog.guide.tour{background:transparent;box-shadow:none;border:0;width:100vw;max-width:none;height:100dvh;max-height:none;padding:0;overflow:hidden}
+.tourShell{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,440px) minmax(275px,330px);align-items:center;justify-content:center;padding:16px 3vw 5vh;gap:24px}
+.tourShell.wide{grid-template-columns:minmax(0,990px) minmax(275px,330px)}
+.guideBar,.practice,.coach{background:var(--panel);color:var(--ink);padding:20px;border-radius:18px;box-shadow:0 14px 48px #06143730;min-width:0}
+.guideBar{display:flex;gap:14px;align-items:center;grid-column:1/-1;padding:6px 8px 6px 18px;justify-self:center;font-size:13px}
+.guideBar strong,.coach strong{color:var(--blue)}
+.practice,.coach{max-height:100%;overflow:auto;overscroll-behavior:contain}
+.practice{outline:3px solid var(--blue);outline-offset:3px;gap:12px}
+.practice .calendar{min-height:0;height:min(64dvh,690px);flex:none}
+.practice .calendar .calTools>*{display:none}
+.practice[data-step=png] .calTools .exportButton{display:flex}
+.practice[data-step=png] .block,.practice[data-step=lunch] .block{pointer-events:none}
+.practice .resultBody{overflow:visible;flex:none}
+.practice .ranklist{max-height:180px}
+.practice .stack,.coach{gap:12px}
+.coach progress{accent-color:var(--primary);height:10px;width:46%}
+.coach h2{margin-top:5px}
+.coach p{line-height:1.6}
+.exampleGrid{display:grid;gap:6px;background:var(--tint);padding:12px;border-radius:10px;overflow-wrap:anywhere}
+.flexExample{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:8px;padding:8px}
+.flexExample i{padding:4px 12px;background:var(--tint);color:var(--blue);border-radius:6px}
+.practice .exportDialog{width:100%;padding:0}
+.practice .toolbar select{width:auto}
+.practice .editor{display:flex;flex-direction:column}
+@media(prefers-reduced-motion:no-preference){
+  .guideArt i,.practice,.practice .block,.exampleGrid>div{animation:teach .32s ease-out backwards}
+  .practice .block:nth-child(even),.exampleGrid>div:nth-child(2){animation-delay:.09s}
+  .practice button.primary,.practice .exportButton{animation:hint 1.5s ease 2}
+  .practice:focus-within button.primary:focus{animation:none}
+  .flexExample i{animation:slideBreak 2s ease-in-out alternate 2}
+  @keyframes slideBreak{from{transform:translateX(-40%)}to{transform:translateX(40%)}}
+  @keyframes teach{from{opacity:.2;transform:translateY(-9px)}}
+  @keyframes hint{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 32%,transparent)}}
+}
+@media(max-width:820px){
+  .tourShell,.tourShell.wide{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;gap:16px;padding:8px 12px max(8px,env(safe-area-inset-bottom))}
+  .guideBar span{display:none}
+  .guideBar{width:100%;justify-content:space-between;padding:3px 6px 3px 12px}
+  .practice,.coach{padding:13px;border-radius:14px}
+  .coach{max-height:35dvh;gap:5px}
+  .coach h2{font-size:18px}
+  .coach p{font-size:13px;line-height:1.4}
+  .practice .calendar{height:42dvh}
+  .practice .exportGrid{grid-template-columns:minmax(0,1fr)}
+  .practice .toolbar{flex-wrap:wrap}
+  .guide button:not(.block){min-height:40px}
+}
+.guideLocation{display:none}
+.tourShell .practice>*:not(.calendar){flex-shrink:0}
+.guide.tour>[role=status]:not(:empty){margin:40vh auto;padding:18px;background:var(--panel);width:fit-content;border-radius:16px}
+.guide .practice .palette{width:100%;padding:0}
+.guide .choices{max-height:25dvh}
+.guide .practice [data-hint]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.guide .coachText p{margin-top:7px}
+.guide .coach progress::-webkit-progress-bar{background:var(--line);border-radius:8px}
+.guide .coach progress::-webkit-progress-value{background:var(--blue);border-radius:8px}
+.guide .coach progress{appearance:none;height:6px}
+.guide .coachText{overflow:auto;min-height:0}
+.guide .coach>.toolbar{flex:none}
+.guide .practice[data-step=results] .ranklist{flex-basis:155px}
+.guide .practice[data-step=lunch] .rest{outline:2px solid var(--blue)}
+.guide .practice .calendar .calTools .exportButton{flex-shrink:0}
+.guide .practice[data-step=png] .exportButton span{display:inline}
+.guide.tour .practice:focus{outline:3px solid var(--blue)}
+@media(min-width:950px){
+ .coach{position:relative;overflow:visible}
+ .coach::before{content:'';position:absolute;left:-8px;top:48%;width:18px;height:18px;background:var(--panel);transform:rotate(45deg)}
+ .tourShell:has([data-step=add]){justify-content:start;grid-template-columns:minmax(240px,290px) 330px;align-items:start}
+ .tourShell:has([data-step=add]) .guideBar{justify-self:start}
+ .tourShell:has([data-step=results]){grid-template-columns:330px 330px;justify-content:end}
+ .tourShell:has([data-step=results]) .coach{grid-row:2;grid-column:1}
+ .tourShell:has([data-step=results]) .coach::before{left:auto;right:-8px}
+}
+@media(max-width:820px){
+ .guideLocation{display:flex;justify-content:space-around;padding-bottom:5px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+ .guideLocation [aria-current=true]{color:var(--blue);font-weight:750}
+ .guide .coach{max-height:39dvh}
+ .guide .coachText p{margin-top:3px}
+ .tourShell{gap:12px}
+ .practice .calendar{height:39dvh}
+ .guide .practice{padding:10px}
+}
+@media(max-height:520px){
+ .guide .coach{max-height:40dvh;overflow:auto}
+ .guide .coachText{flex-shrink:0}
+ .guide .practice .calendar{height:280px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .practice[data-step=calendar] [data-hint]{animation:hint 1.2s 2}
+ .done h2{animation:teach .32s ease-out}
+}
+.workspace .inlineGuide{border-radius:10px;background:var(--tint);padding:12px;line-height:1.45;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.inlineGuide summary{color:var(--blue);font-weight:650;cursor:pointer}
+.inlineGuide p{margin:6px 0}
+.inlineGuide button{margin-top:6px}
+.palette .inlineGuide{margin-top:10px}
+.palette .inlineGuide~.choices{max-height:30dvh}
+.workspace .empty p{max-width:38ch}
+.electiveCount{padding:18px 0 12px}
+.countControls{display:flex;align-items:center;gap:10px}
+.workspace .countControls input{width:86px;text-align:center;font-weight:700;font-size:20px;appearance:textfield}
+.countControls input::-webkit-inner-spin-button,.countControls input::-webkit-outer-spin-button{appearance:none}
+.workspace .countControls button{width:44px;height:44px;font-size:20px;padding:0}
+.electiveCount small{color:var(--muted)}
+.electiveCount [role=alert]{color:var(--ink);font-weight:600}
+.inlineGuide button+button{margin-left:6px}
+

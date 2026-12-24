@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {codes,days,hours,time,names,pools,type Catalog,type Plan,type Result,type ResponseData} from './model'
 import {Tool,Icon} from './Icons'
 
-function MiniWeek({r,catalog,plan}:{r:Result,catalog:Catalog,plan:Plan}){
+export function MiniWeek({r,catalog,plan}:{r:Result,catalog:Catalog,plan:Plan}){
   const meetings=Object.entries(r.picks).flatMap(([code,id])=>{
     const color=plan.entries.find(e=>e.code===code)?.color
     return catalog[code]?.find(s=>s.section===id)?.meetings.map(m=>({...m,color}))??[]

@@ -1,7 +1,7 @@
 import {codes,days,time,pools,type Plan,type Result,type Section} from './model'
 import {lightColors,darkColors} from './palette'
 
-export type Schedule={plan:Plan,result:Result,sections:Section[],number:number}
+export type Schedule={tutorial?:boolean,plan:Plan,result:Result,sections:Section[],number:number}
 export type Options={
   title:string,student:string,template:'Classic'|'Minimal'|'Wallpaper',portrait:boolean,dark:boolean,
   titles:boolean,section:boolean,times:boolean,rooms:boolean,instructors:boolean,breaks:boolean,empty:boolean
@@ -10,10 +10,10 @@ export const initialOptions:Options={title:'Weekly schedule',student:'',template
   titles:false,section:true,times:true,rooms:true,instructors:false,breaks:true,empty:false}
 
 type Block={day:string,start:number,end:number,label:string,details:string[],color?:number}
-export function scheduleContent({plan,result,sections}:Schedule,o:Options){
+export function scheduleContent({plan,result,sections,tutorial}:Schedule,o:Options){
   const blocks:Block[]=[]
   const notes:string[]=[]
-  const warnings:string[]=[]
+  const warnings:string[]=tutorial?['Sample Schedule — Tutorial']:[]
   const missing=[...result.omitted,...pools.flatMap(k=>plan.slots[k].filter(code=>!result.assignments[code]))]
   if(result.preliminary||missing.length)warnings.push('PRELIMINARY SCHEDULE · Missing '+missing.join(', '))
   for(const s of sections){

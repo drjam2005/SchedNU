@@ -27,3 +27,16 @@ export const normalize=(s:string)=>s.trim().toUpperCase().replace(/\s+/g,'')
 export const placeholder=(p:Plan,c:string)=>pools.find(k=>p.slots[k].includes(c))
 export const fulfills=(r:Result|undefined,c:string)=>Object.entries(r?.assignments||{}).find(([,v])=>v===c)?.[0]
 export const pinError=(p:Plan)=>pools.find(k=>p.slots[k].length&&p.entries.filter(e=>e.kind===k&&(e.pin||e.must)).length>target(p,k))
+
+// Keep existing identifiers so older drafts and their assignments still work.
+export function electiveSlots(plan:Plan,kind:Pool,count:number){
+  const current=plan.slots[kind]
+  const max=40-requiredCount(plan)+current.length
+  if(!Number.isInteger(count)||count<0||count>max)throw Error('Invalid elective count')
+  const next=current.slice(0,count)
+  for(let i=1;next.length<count;i++){
+    const label=names[kind]+' '+i
+    if(!next.includes(label))next.push(label)
+  }
+  return {...plan.slots,[kind]:next}
+}

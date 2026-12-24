@@ -4,8 +4,8 @@ import {ExportDialog} from './ExportDialog'
 import {names,fulfills,codes,days,time,hours,freshRule,type Plan,type Rule,type Section,type Result} from './model'
 
 type Block={badge?:string,day:string,start:number,end:number,title:string,info:string,detail:string,color:string,code?:string,index?:number}
-type Props={dark:boolean,title:string,number:number,plan:Plan,result?:Result,active:string,focus:boolean,expand:()=>void,sections:Section[],select:(code:string)=>void,edit:(i:number,r:Rule)=>void}
-export default function Calendar({dark,title,number,plan,result,active,focus,expand,sections,select,edit}:Props){
+type Props={guided?:()=>void,dark:boolean,title:string,number:number,plan:Plan,result?:Result,active:string,focus:boolean,expand:()=>void,sections:Section[],select:(code:string)=>void,edit:(i:number,r:Rule)=>void}
+export default function Calendar({guided,dark,title,number,plan,result,active,focus,expand,sections,select,edit}:Props){
   const [exporting,setExporting]=useState(false)
   const [zoom,scale]=useState(1)
   const [weekend,setWeekend]=useState(false)
@@ -38,7 +38,7 @@ export default function Calendar({dark,title,number,plan,result,active,focus,exp
         <option value={1}>Fit</option><option value={1.25}>125%</option><option value={1.5}>150%</option><option value={2}>200%</option></select></label>
         <button className="weekends" aria-label="Weekends" aria-pressed={weekend||required} disabled={required} onClick={()=>setWeekend(!weekend)}><Icon name="calendar" size={16}/><span>Weekends</span></button>
         <Tool name={focus?'close':'expand'} label={focus?'Exit focus mode':'Focus mode'} onClick={expand}/>
-        <button className="exportButton" aria-label="Export PNG" title="Export PNG" disabled={!result} onClick={()=>setExporting(true)}><Icon name="download" size={16}/> <span>PNG</span></button>
+        <button className="exportButton" aria-label="Export PNG" title="Export PNG" disabled={!result} onClick={guided??(()=>setExporting(true))}><Icon name="download" size={16}/> <span>PNG</span></button>
       </div>
     </div>
     <div className="stats">{m?[m.units+' units',sections.length+' subjects',m.days+' campus days',hours(m.idle)+' idle'].map(s=><span key={s}>{s}</span>):'Your week at a glance'}</div>
